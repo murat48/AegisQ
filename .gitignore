@@ -3,3 +3,10 @@ node_modules/
 .env
 .stellar/
 *.secret
+.env.*
+!.env.example
+*.seed
+*.pem
+*.key
+keys/
+identity/

@@ -1,0 +1,1692 @@
+{
+  "network": "Test SDF Network ; September 2015",
+  "rpc": "https://soroban-testnet.stellar.org",
+  "generatedAt": "2026-12-11T20:59:24.903Z",
+  "limits": {
+    "txMaxSizeBytes": 132096,
+    "txMaxInstructions": 400000000,
+    "txMemoryLimit": 41943040,
+    "txMaxDiskReadBytes": 200000,
+    "txMaxWriteBytes": 132096,
+    "txMaxReadEntries": 200,
+    "txMaxWriteEntries": 200
+  },
+  "contracts": {
+    "account": "CDWLOTBOANB5AMAFNDXLNFV4TG63KHOKPXMAPGRRUWQMXRLQ3LBLD6EZ",
+    "registry": "CCDNWDHFAAOUPTRH2PNCJBSVFDZRK4HSVMFZ3WHRAPOOT4AKE2SMUVJQ",
+    "xlmSac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+  },
+  "authMsgEncodingMatchesContract": true,
+  "demoA": {
+    "demo": "A",
+    "recipient": "GDP32EETVM2INPR3TKXPSPOU3DYXYB6VQ7ZBHDVR564UZ64453PSOGOA",
+    "amountStroops": "500000000",
+    "signing": {
+      "preimageType": "envelopeTypeSorobanAuthorizationWithAddress",
+      "payloadHex": "d1abe37b719f2061dc5c08d2459c3bbfeb681d04185a117f01812e92ae08ed16",
+      "signMs": 16.03,
+      "signatureBytes": 3309,
+      "credentialType": "sorobanCredentialsAddressV2",
+      "signatureExpirationLedger": 6199922
+    },
+    "simulation": {
+      "ok": true,
+      "minResourceFee": "33134",
+      "resources": {
+        "instructions": 4299336,
+        "diskReadBytes": 144,
+        "writeBytes": 596,
+        "readOnlyEntries": 6,
+        "readWriteEntries": 4,
+        "resourceFee": "33134"
+      }
+    },
+    "tx": {
+      "hash": "6064d943f0ca23e08eddf6a15b4cd063aaaa711e9ad2b28fadf954afd488d5c8",
+      "envelopeBytes": 4596,
+      "sendStatus": "PENDING",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/6064d943f0ca23e08eddf6a15b4cd063aaaa711e9ad2b28fadf954afd488d5c8",
+      "status": "SUCCESS",
+      "ledger": 6199823,
+      "feeChargedStroops": "26834",
+      "result": {
+        "tx_success": [
+          {
+            "op_inner": {
+              "invoke_host_function": {
+                "success": "2a5285140defa0e217228a842ffd87a3140c12d9f65dc26832538e69f4cba841"
+              }
+            }
+          }
+        ]
+      },
+      "sorobanMetaFees": {
+        "ext": "v0",
+        "total_non_refundable_resource_fee_charged": "17972",
+        "total_refundable_resource_fee_charged": "8762",
+        "rent_fee_charged": "8293"
+      },
+      "diagnosticEvents": [
+        {
+          "in_successful_contract_call": true,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "fn_call"
+                  },
+                  {
+                    "bytes": "d7928b72c2703ccfeaf7eb9ff4ef4d504a55a8b979fc9b450ea2c842b4d1ce61"
+                  },
+                  {
+                    "symbol": "transfer"
+                  }
+                ],
+                "data": {
+                  "vec": [
+                    {
+                      "address": "CDWLOTBOANB5AMAFNDXLNFV4TG63KHOKPXMAPGRRUWQMXRLQ3LBLD6EZ"
+                    },
+                    {
+                      "address": "GDP32EETVM2INPR3TKXPSPOU3DYXYB6VQ7ZBHDVR564UZ64453PSOGOA"
+                    },
+                    {
+                      "i128": "500000000"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": true,
+          "event": {
+            "ext": "v0",
+            "contract_id": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "fn_call"
+                  },
+                  {
+                    "bytes": "ecb74c2e0343d0300568eeb696bc99bdb51dca7dd8079a31a5a0cbc570dac2b1"
+                  },
+                  {
+                    "symbol": "__check_auth"
+                  }
+                ],
+                "data": {
+                  "vec": [
+                    {
+                      "bytes": "d1abe37b719f2061dc5c08d2459c3bbfeb681d04185a117f01812e92ae08ed16"
+                    },
+                    {
+                      "map": [
+                        {
+                          "key": {
+                            "symbol": "ml_dsa"
+                          },
+                          "val": {
+                            "bytes": "d275759d59b76bd61c9d36231f59a29b77c352dd09417afc4be0c4c2e57e3cca6a31a98814b3c59d6ca68af0e5c53b682f83ed1ca7bbdb00bc4aeea74cfc1ae46b5597321f992e6ee50cd89906f1c21f67146fba2eb9416047fc47ad535afa0a6c866d42623d2a0c7ca364f1c919ce3377b7770edd84f832776c6be3ab8d7a405befdcb7acf194ee96124a69497e06025307a0958a3557e3c650ede78d7378a9f94299bd897edbef473243bdd12aef8b56a5617b16e14c592ad0d32bbbebbe5a4078cfcd8f07abeb20a7716be95eb4b477eafcd53dde6186fcbc0457f1a67b8f72f6307f55070719653cfb3371d002180d2c502e86e3c5be8cbdcc248f2224c0adc39e9aa71c1219ef25bec71e3465597c4b609e3e6448584e12c586dc1795bd940dfc54af4df824fd5d2346ef1bda77e7a27f88017b4e4bc99590e309bb071663d30ad52aa7449338534506deea7dbf0aef864ef301618dfab11d700b7799ef31d85dbfd4796fc4186d834c27b190378024ca471af3222952cd922bf3731e9db90019cf500b720e170379014b261c2d29f4fcb85fcaca2b734384cc07598f6e3e2d82ce1f60b2eda3d7b4dcc9a71845523d91fa3a71db8aea69af68ba6ae8eff0f1281f1b0246350d245270fde9ce295d1e56e1a0a969e02f6d551573a4e0a1dc103e99a0cba5868fc0cc413e9ace88b472eebe73a6a1735acf92232ed4d0b5fe02c732bd6ad17dc3d4e4da5f4cbc91727a31588b84f11f4c8bb33dfa833658a93279844591b1b2b1d8bfae1e43d642917240e7b5c6c2de3b523e3af83ee64dcc58354feb0e06a6f2ac82e8a0ba4397b19f5d03550538579193e24fee2908918a05d459045907746702de4083bad428754a39df63a084932d50f55759bb26d70f0fe2a3c679887281dbb95e5feccd86abb80776f673bd3fc85cec9ec512d84dbadec2a42f8f5217e187e201fc01766bf3bb19f262960f00807ea249194c9030ded51c7654d08cbd03df86a07d693d79654745713afd27dc14871d11a14e080c9763e84074e922f5ba217c23261cc11cf4bd33fd0e59dcac2911dfc3d3c3e270c2af2766683055ddb169902b471ff8cc030ca09bbb85f360c554c23411206d50be0b40d447b08347b085b140a01e2e5d5113cba91653bbb5993199141dc6a641bf642230e64047af27bcc56efcaf267458ce404bd4d933208469b76cd5da97deb3b7e644ad229fe1514509ff4431efaa2352142dd45852b26d54982126a892c2a01741956a64d6fd08a1b59f0eac43e1a40f5d3a82bafed51608cacaf6353027fae837e3e65786f28ce1348268efdd4bf83d5eb4be1aa424eb6b98ad4c3569e775c2f8852ee6b9f4e4e9283b3ee0d511be6492d7e38031b253c2b74bb9a921a8ad8dbb44568e59647faaf646efe59841fff7ecc1b798e51baa0069f1be4250266a9757297815d78b977613a155ec1862b2a52ea15de7fb946895f31ee35363621c0e1e5060de6d76c0f906e8f07f6c058fbdaeb1345c7ccb8ed0d5f596b271b236b27263ef8cf27d6db46363981caca8a5d0c63fe2cf8f00c970d2f9c89127c41eb50fafcd3f5186a4f4a7809d7f26d6e27147ecb4b87303ec8a7aa08eef9ba3fd50e1bcc776ecb9e892be9ec1c92d9ef2406aa865d01e8a4f5a72e1e53bdfe3a8fa9319a8f1b890a42dac029cb1c61858495ec7717e30b42818128c575b9cfa7cca8bbd797908d0d364d9d1219b0f839b8015db5ce6c7c204306b2485d6d0700d533a81fd6280ecd4c2ae247a87201509a82c403f940f2bea8daf4337abc7c4a736058c71a6bcd4e2bac7c36e1a3338e5f0163e86a24dedb2933d0173db480b14ecc04b4605ad861ae26901a47a5c95c70c52151bea9c64df40b5d53570fc3dd8c1c101750a97f32ce340c28c8964bc53c69aaa2389470c853c6572c96f87bb9b5b26413b606768f3432761dcbe484e9be22ce81f4f6ed9c22f6639e2147cb376fd834d8aaee75431a033284c1d6e0241ddedae7d2f0b2ab76c0d483ff7ab837979b06009a9aa13e111ec1522cb25b43be7db1da31da4ff54d7a820f62b134a530dc74272bcd5d5f192b1b46c62db20b55c883674adeb4becfcf9c7cbb8f1c27c0c7b7db4b732022b854f28728ad964f66d89b579b978ffd22b74cdf0c0229208a208aaf5b725391d584327f8b12e0a79514249a7b5519df16c1a3bc7cf1f911ebb4a8845c2a4bf0cdbfa337a10d42b8d36c761db1a79dea1984285e133e56eb5abc77d319807cb958533db0013fb7875d833a7cefc82180d53c93df6ce007f35854aa11afb7545736006100884b608e0259dd77aa781f5516ffa07bd2c49f130e9c62179db3ddb021e8984b25a2a8962e9d6d01f160f11b1dc89607fc20d9ef6c8f5b57b420e670b9a073b72e15fdd806a337842fafd1a3da1c4a90c6c0aa5e080a4285b6fd0d423c971621439fcbd9b4e0ce3bb3b7d0fbb3f34176e5f05154a7ae68d8ca1f2b66114fedd5367712106b6b1d088390b1f881d31809557b6a81c56f586b7cf8ffe7d4392aa4772c1cad4ff7d7cc6344e5fc0f1297e40e99940c7c2641215778a4eed50e30184fd32042e7e9ca5e0c16bf8e7afaa2eb7b31c55df8c8fbf4adb1bd9b192f64886a7b327f131c5daad83300b957197ca309ff458c6ed9b88c28c869b01f470c7527ccae8a747a58659c13d2f082b632f39575782c806a80c581e00a65ae5c5d137114dae4618253c93ef23e416ae35adb2729ac0413ca87ce7808bf203f9b7634cf58498f94eda96c07ac2ff7baad75f247fad987aa8c0ddae429147e92c3abec7f23e26fabb3f95c927788539dd9b5347ebfd53c9193c6dbc86c59b83fbd447f2af7c6332e16073079292e3b8fceddb99912866e5488c1bc4083746417e4477e9536fcb1e21eeaa05142b826ade66151c1c2e0a9210c55f4a34e4e836e58600fe1ca9a6f05f1375cf3ac416e69a5528fc4bd0eeed147b4916ed3ce62e624d3c95095255496788f9a60971ab357a5c347bf564feffad50ace816e05761dfed14b13a37606b317e22796f003210631f43b19cf14d72af46b32244f8a1c82893557c06180d62002ff9603545d298582e510e0e3ead2d46b10662c8dcd39a39ed26ead83b3911a6dd6f55576e20daa34a286331d59a6d8a4d677ef9e5eacfab0aa640e33b9b9aad6523362fccbba1daa309e1f9bb863b7a2441d20c299ddddd521b48bf19c5d5958ff9610c52ac99580cd417b4c7e71bf53b46148efa82dd302661bcd951e94edd7510af678a2a895f7d7fa41b66799ebcb64287f82c2fd1977a845fd68c044f573d698496e20d48563aa999576705751cc236af6c7ba198ea59ffa556fc6b2ffbd5f325a52ebddfc8abc715b027a2b98f0e5746a00f50c82eed1534bf0bbdbbde2ab21041fadcb5b61483b73347a6a883aa918054a4ec6a5fbc62a73c1f3ee3c9eaee9cacfc1f96d30d0c49eb96f87dbea94ab22830e2b05a71bcbe01e7505307db2462f0aafba0259e2c9ce11e06fd1fea3f71ab46a090775fb6f5c31622d9e3eb7b1dca9c317fd69ab8d9e703cbfcad2f6dee3a139c6424dede48b0d4406424cd23b7a6a51f1c0e8fe1e81cdd51f57df16283875c9b00734cf2ba413baa0ffbcff5db78b029cbb19d4c0bcb12d500fca958e071a98b6db347c6c102a8cefb6ffb9c43a562b9628adf790a0ff057fec10b7cbc51d45bc3cfeff407bfc7676011ec2fabc04d6069048b336051c1572f068eae912075faab70c44bfbf027812c3c8a5d17369145972b3031104fe5d8755281774df3f3415d331bd073f606e7abd656a8a3dc96776155a337893db4658b5a639a1d7cfb82d6a8abcc0b605ccb15bea95f45338848da29db9873c25a70a14f7e7d4ac69d6b6b927695e6ef6dcfc6a01f666f67fba1afcd6746f06e7ef155416ab4d8955e318e05070c375b65db89677a38f69a179cc172cee496bc55de526b04c07a22b58a5493c9fb929f55170075aeeecfdfeec2d963efc2bb49b41d3be1b80bf2d73c3e229e3b76f121159315d1ce1fb6b00ef6fbcaa1c5c8b9774aebc9b569d83b36596889e2e53cbe151ba98af67152508edc554c10d2af36bbd43955616c475a4d4896cc55473fb31dea4c4fd727da427bf67f01c0b2dcea767688f6afcaaa03aa113ab807f2934cf2f616ac3cf1e8e18e6c17c8e567c8edd5b01c209eae4bbd438b9e190e0dc2883b4dfaa693b8d32e4967597f8d029aaf97d566774181c666539ca59c89f6ea65420d59575724bf03383bfed9604d417fa020cae071537be365f46bb990e630c6d333d9262b29495dfbca7dc87a3917abf3bf339c28f74d3f1580bc22295adcc59b74b2e3e1d3bd9ca89a3d9a25f997a69eb049410efa0517eeb278fb9bda7684719bed79a86315dd3ea0e9c31c92206a3dec9ffa5951a80f6416faabf1daca556ddadd0124bfd0d4741b3a7975e4a3e3c41b4b433b8acbf17140be2260ec5df40fa12d05f65fd7b31bed2c7c904903585518ea5b672a44c11a4ddf601e3f5205f55f8d345e381d398e46b77a14d430f58319cee435ffa1d64f347911f4b37cdafd10103764afc6cdd2cce4e5f80c425177ed1a485484c716171d6f77d0db18b100000000000000000000000000000000000000000000000000070b10151c1e"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "vec": [
+                        {
+                          "vec": [
+                            {
+                              "symbol": "Contract"
+                            },
+                            {
+                              "map": [
+                                {
+                                  "key": {
+                                    "symbol": "args"
+                                  },
+                                  "val": {
+                                    "vec": [
+                                      {
+                                        "address": "CDWLOTBOANB5AMAFNDXLNFV4TG63KHOKPXMAPGRRUWQMXRLQ3LBLD6EZ"
+                                      },
+                                      {
+                                        "address": "GDP32EETVM2INPR3TKXPSPOU3DYXYB6VQ7ZBHDVR564UZ64453PSOGOA"
+                                      },
+                                      {
+                                        "i128": "500000000"
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "key": {
+                                    "symbol": "contract"
+                                  },
+                                  "val": {
+                                    "address": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+                                  }
+                                },
+                                {
+                                  "key": {
+                                    "symbol": "fn_name"
+                                  },
+                                  "val": {
+                                    "symbol": "transfer"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": true,
+          "event": {
+            "ext": "v0",
+            "contract_id": "CDWLOTBOANB5AMAFNDXLNFV4TG63KHOKPXMAPGRRUWQMXRLQ3LBLD6EZ",
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "fn_call"
+                  },
+                  {
+                    "bytes": "86db0ce5001d47ce27d3da24865528f31570f2ab0b9dd8f103dce9f00a26a4ca"
+                  },
+                  {
+                    "symbol": "get"
+                  }
+                ],
+                "data": {
+                  "address": "GDP32EETVM2INPR3TKXPSPOU3DYXYB6VQ7ZBHDVR564UZ64453PSOGOA"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": true,
+          "event": {
+            "ext": "v0",
+            "contract_id": "CCDNWDHFAAOUPTRH2PNCJBSVFDZRK4HSVMFZ3WHRAPOOT4AKE2SMUVJQ",
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "fn_return"
+                  },
+                  {
+                    "symbol": "get"
+                  }
+                ],
+                "data": "void"
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": true,
+          "event": {
+            "ext": "v0",
+            "contract_id": "CDWLOTBOANB5AMAFNDXLNFV4TG63KHOKPXMAPGRRUWQMXRLQ3LBLD6EZ",
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "fn_return"
+                  },
+                  {
+                    "symbol": "__check_auth"
+                  }
+                ],
+                "data": "void"
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": true,
+          "event": {
+            "ext": "v0",
+            "contract_id": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+            "type": "contract",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "transfer"
+                  },
+                  {
+                    "address": "CDWLOTBOANB5AMAFNDXLNFV4TG63KHOKPXMAPGRRUWQMXRLQ3LBLD6EZ"
+                  },
+                  {
+                    "address": "GDP32EETVM2INPR3TKXPSPOU3DYXYB6VQ7ZBHDVR564UZ64453PSOGOA"
+                  },
+                  {
+                    "string": "native"
+                  }
+                ],
+                "data": {
+                  "i128": "500000000"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": true,
+          "event": {
+            "ext": "v0",
+            "contract_id": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "fn_return"
+                  },
+                  {
+                    "symbol": "transfer"
+                  }
+                ],
+                "data": "void"
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": true,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "read_entry"
+                  }
+                ],
+                "data": {
+                  "u64": "10"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": true,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "write_entry"
+                  }
+                ],
+                "data": {
+                  "u64": "4"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": true,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "ledger_read_byte"
+                  }
+                ],
+                "data": {
+                  "u64": "92"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": true,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "ledger_write_byte"
+                  }
+                ],
+                "data": {
+                  "u64": "544"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": true,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "read_key_byte"
+                  }
+                ],
+                "data": {
+                  "u64": "40"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": true,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "write_key_byte"
+                  }
+                ],
+                "data": {
+                  "u64": "0"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": true,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "read_data_byte"
+                  }
+                ],
+                "data": {
+                  "u64": "92"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": true,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "write_data_byte"
+                  }
+                ],
+                "data": {
+                  "u64": "544"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": true,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "read_code_byte"
+                  }
+                ],
+                "data": {
+                  "u64": "0"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": true,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "write_code_byte"
+                  }
+                ],
+                "data": {
+                  "u64": "0"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": true,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "emit_event"
+                  }
+                ],
+                "data": {
+                  "u64": "1"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": true,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "emit_event_byte"
+                  }
+                ],
+                "data": {
+                  "u64": "192"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": true,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "cpu_insn"
+                  }
+                ],
+                "data": {
+                  "u64": "4096903"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": true,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "mem_byte"
+                  }
+                ],
+                "data": {
+                  "u64": "2573865"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": true,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "invoke_time_nsecs"
+                  }
+                ],
+                "data": {
+                  "u64": "1319806"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": true,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "max_rw_key_byte"
+                  }
+                ],
+                "data": {
+                  "u64": "124"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": true,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "max_rw_data_byte"
+                  }
+                ],
+                "data": {
+                  "u64": "224"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": true,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "max_rw_code_byte"
+                  }
+                ],
+                "data": {
+                  "u64": "0"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": true,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "max_emit_event_byte"
+                  }
+                ],
+                "data": {
+                  "u64": "188"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "limits": {
+      "envelopeBytes": "4596 / 132096 (3.48%)",
+      "instructions": "4299336 / 400000000 (1.07%)",
+      "diskReadBytes": "144 / 200000",
+      "writeBytes": "596 / 132096",
+      "entries": "ro 6 + rw 4 / 200"
+    }
+  },
+  "demoB": {
+    "demo": "B",
+    "recipient": "GBC6PVU7ZXFCFFNDDG3A57XIFI6ON7POQXUY62522OUW4JYTV4CDXXTD",
+    "amountStroops": "100000000",
+    "signing": {
+      "preimageType": "envelopeTypeSorobanAuthorizationWithAddress",
+      "payloadHex": "6b5cb3c3efc57d5282c8d00d199587b3f3dbe66bfe47605ab7169ab575778bf7",
+      "signMs": 6.75,
+      "signatureBytes": 3309,
+      "credentialType": "sorobanCredentialsAddressV2",
+      "signatureExpirationLedger": 6199923
+    },
+    "simulation": {
+      "ok": false,
+      "error": "HostError: Error(Auth, InvalidAction)",
+      "decodedContractError": null
+    },
+    "forcedSubmission": {
+      "note": "enforcing simulation failed as expected; submitted with a derived footprint so the rejection is recorded on-chain",
+      "resources": {
+        "instructions": 8598672,
+        "diskReadBytes": 4240,
+        "writeBytes": 1620,
+        "readOnlyEntries": 6,
+        "readWriteEntries": 4,
+        "resourceFee": "66268"
+      },
+      "footprintKeys": {
+        "readOnly": [
+          {
+            "contract_data": {
+              "contract": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+              "key": "ledger_key_contract_instance",
+              "durability": "persistent"
+            }
+          },
+          {
+            "contract_data": {
+              "contract": "CDWLOTBOANB5AMAFNDXLNFV4TG63KHOKPXMAPGRRUWQMXRLQ3LBLD6EZ",
+              "key": "ledger_key_contract_instance",
+              "durability": "persistent"
+            }
+          },
+          {
+            "contract_code": {
+              "hash": "1f68a216ca07849061ac1b60a377857125953a7bd6771c985e195d06f96102c2"
+            }
+          },
+          {
+            "contract_data": {
+              "contract": "CCDNWDHFAAOUPTRH2PNCJBSVFDZRK4HSVMFZ3WHRAPOOT4AKE2SMUVJQ",
+              "key": "ledger_key_contract_instance",
+              "durability": "persistent"
+            }
+          },
+          {
+            "contract_code": {
+              "hash": "56c730eac70ec1c426849eb0ea1a9daf9d140cda80636ace467be41e9d273454"
+            }
+          },
+          {
+            "contract_data": {
+              "contract": "CCDNWDHFAAOUPTRH2PNCJBSVFDZRK4HSVMFZ3WHRAPOOT4AKE2SMUVJQ",
+              "key": {
+                "vec": [
+                  {
+                    "symbol": "Attestation"
+                  },
+                  {
+                    "address": "GBC6PVU7ZXFCFFNDDG3A57XIFI6ON7POQXUY62522OUW4JYTV4CDXXTD"
+                  }
+                ]
+              },
+              "durability": "persistent"
+            }
+          }
+        ],
+        "readWrite": [
+          {
+            "account": {
+              "account_id": "GBC6PVU7ZXFCFFNDDG3A57XIFI6ON7POQXUY62522OUW4JYTV4CDXXTD"
+            }
+          },
+          {
+            "contract_data": {
+              "contract": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+              "key": {
+                "vec": [
+                  {
+                    "symbol": "Balance"
+                  },
+                  {
+                    "address": "CDWLOTBOANB5AMAFNDXLNFV4TG63KHOKPXMAPGRRUWQMXRLQ3LBLD6EZ"
+                  }
+                ]
+              },
+              "durability": "persistent"
+            }
+          },
+          {
+            "contract_data": {
+              "contract": "CDWLOTBOANB5AMAFNDXLNFV4TG63KHOKPXMAPGRRUWQMXRLQ3LBLD6EZ",
+              "key": {
+                "ledger_key_nonce": {
+                  "nonce": "4714909574980145552"
+                }
+              },
+              "durability": "temporary"
+            }
+          },
+          {
+            "contract_data": {
+              "contract": "CDWLOTBOANB5AMAFNDXLNFV4TG63KHOKPXMAPGRRUWQMXRLQ3LBLD6EZ",
+              "key": {
+                "vec": [
+                  {
+                    "symbol": "Spent"
+                  },
+                  {
+                    "address": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+                  },
+                  {
+                    "u64": "20798"
+                  }
+                ]
+              },
+              "durability": "temporary"
+            }
+          }
+        ]
+      }
+    },
+    "tx": {
+      "hash": "dc0651dddcbd80245efdf46210fd4853846a5478616ab2fc977d75318f2b588b",
+      "envelopeBytes": 4596,
+      "sendStatus": "PENDING",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/dc0651dddcbd80245efdf46210fd4853846a5478616ab2fc977d75318f2b588b",
+      "status": "FAILED",
+      "ledger": 6199824,
+      "feeChargedStroops": "20691",
+      "result": {
+        "tx_failed": [
+          {
+            "op_inner": {
+              "invoke_host_function": "trapped"
+            }
+          }
+        ]
+      },
+      "sorobanMetaFees": {
+        "ext": "v0",
+        "total_non_refundable_resource_fee_charged": "20591",
+        "total_refundable_resource_fee_charged": "0",
+        "rent_fee_charged": "0"
+      },
+      "diagnosticEvents": [
+        {
+          "in_successful_contract_call": false,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "fn_call"
+                  },
+                  {
+                    "bytes": "d7928b72c2703ccfeaf7eb9ff4ef4d504a55a8b979fc9b450ea2c842b4d1ce61"
+                  },
+                  {
+                    "symbol": "transfer"
+                  }
+                ],
+                "data": {
+                  "vec": [
+                    {
+                      "address": "CDWLOTBOANB5AMAFNDXLNFV4TG63KHOKPXMAPGRRUWQMXRLQ3LBLD6EZ"
+                    },
+                    {
+                      "address": "GBC6PVU7ZXFCFFNDDG3A57XIFI6ON7POQXUY62522OUW4JYTV4CDXXTD"
+                    },
+                    {
+                      "i128": "100000000"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": false,
+          "event": {
+            "ext": "v0",
+            "contract_id": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "fn_call"
+                  },
+                  {
+                    "bytes": "ecb74c2e0343d0300568eeb696bc99bdb51dca7dd8079a31a5a0cbc570dac2b1"
+                  },
+                  {
+                    "symbol": "__check_auth"
+                  }
+                ],
+                "data": {
+                  "vec": [
+                    {
+                      "bytes": "6b5cb3c3efc57d5282c8d00d199587b3f3dbe66bfe47605ab7169ab575778bf7"
+                    },
+                    {
+                      "map": [
+                        {
+                          "key": {
+                            "symbol": "ml_dsa"
+                          },
+                          "val": {
+                            "bytes": "ff00d56f970999540ed834d000770d7475801105751172c6518f299dedd60ea1d9ca326cf7e83eb7b0675648e1bbb693423e3e30b66df0af9cc00782dcd40302074a8883e5b61b98b9db6053e1d96ae2406f2e27216dce36d04be0d263b8469c40f70eec2fb939349d804d04a327bdfdc09d6e63d3df5fd97ed5f68d1b2c544529eee2143d6da2a06a66f1b4fa8d26e718f24488a29ffb0f10f7500d03d81c2e562d162b4b1a8cd70203e444845fb731d42752d31eda307667723ecd03736a609959acd5e41d61569f46281644085613c83ef0b027dc9bed5d287078f5cbc39182bc8571e8fa80bf7ab10112c7665eba3f1e3ed6a87bdabf6b5a50ca19bf7a742434ee227fbce07504b39b017e9579ea7442877dc3fc7cbe4d89673d2bdac91fa7f744828d69f09d5b30f36eeaddf5cca4af92f058fc69793da077dcdfba401dd1721a2fd3e6b528e1ee342c1e74e731cdccb103f7f8c47d040e2e6953e75665281e0d4da14a6bb9d138a872998c93f697247b94341eb87ef71173f18c9168764a4726e9e9541c34dd525c853adf0f053fd4ea69279f7b247bdf1898cc0ae6a137672377157e082d05aa075efcc744ce32b489c9c08a4428dccdceb03fb0e8b47a7837a1d538a8c2f1cca7e218d792cfc4f6aa49fa3971916dae346aa9db667bf4aead6e36f154e30ae3faa5e29cf454f18c3e273af9c516306435c603d3de7b034336f91d8c82b77959cf0048bc52637e5eb1b337c5fcd24ce86cce44ae75e857bfa8a8e50ae518a26c309935a0b6c4e89c0b550f60bfde878ad93bce58b92401dd5326e8e47f710fa9419e4aab2672b6a46858e9d959ad61e56c7f9f0dbbdfcee5f56528b8c7f335d08632e162414edde445768fb3fb6e449082bb9a61b284d8952c56c839b412dee2a2d66f608390fcc52bcbf39b9509f054fb1580de2d669727086714aa2718c158424fb465f364eed7a9df1cf638a6d2a01a4dc593ac442bf4e797c2cab00629d97dcfc5b1a09f190cce6821d7ec53915bd260011a5c03927a16ace68f0a16f9e85a07ca85927e81ea357ebe0d7efe9634feff20a40e9106d84a6ebe5dfc31da6f9cc657ca96fc50b18593ba7bb4063999870bbbae6b645644bb025dfca7316f4fae36884b89847b7faee73a832c63fec71d226d712a5cbac94cbfa9dcd093a578f8d397481ecc57b279a05432d6b7d4de6a9d54aa5ea96396d5097d72e5fe44dbc484e7cbbaf61df829b8d4b72c5395446dbf67fb46308ca468a2ca25e35805a6c6f561a82a3c87236c9ca1b5c659a42697d316fccbd0d6c8341122416d2453378dee058ac7294c3cb036f209911e2f917d2dd7515ae38c782e660599637f610a1297e571d0b7118f6d42631efc179acd0ad1a391b22172767f81dbdd6c7cc17dac3b85dbac340fe2c82defbc1e3a02d78883c1d396e612c786d3bc98e30aeeffb0f58ffdfa42f5010d9b883ada06f06544fb25ef079536094ce3289b18c6a1ac32aa737ee08c0c0474971a1d6568618a76e5914b69f89fe67b024b29ee258aef33705aedb7e24f912469ced7957498d0f2b8c768860f060d22dc4c78b38b22596c4727fa2123f650088f721c47fb74fe8e0614ac5b28d7bce413bdc965c857ea9078655a12aef559752c70118d465530640f9419fb75b6a00397b4306ca3af2b71622ecf105ac2ee56676121e479329fc250cfa5c4a50fe26c60c1e8be8ac330c506fe1700c8bbc10a3e4cdf9c7b2f158f0b7b828ac59ab333f0becf10237395cf360e4de1adb2703f1069d7b5327d2f39e3360ee96dab5afff9072a21219c5d7b0a8570661967ae643d90bb1c5c3e45995644a950e896bc8a698ce9ddeac534d561ee73781589d6ee22a80ed64ba89aa0c96f18a3a4a7f7a78cf0c773d33e093548c946fce2c58ec278301ddff433388f925795a833270baeff09b68f25684a7f9b788a6c6785e8244d1f73d07004dd4ae8ce8ddc9b51f1ccb70a32901ac253ab8002e0197d28c3ad85f0781f89c88ebb137032853b24d368b7cfe9f8cd099e6cdaad4b507156be0de4009c7a95b8e445cf408ef7927a76fb30429d3738b0f77853e9518e885a0db7e910abc1c0940e339726fa8af3950c31d0e850da742e3e797dee10f3c4865d388b4f1a0acdb5ba6a3a07eda4dca609f966f3342357ca2d51b977aa7d69ef969ac60f78ae648ee6241ef96e7ec62052c9c114d01b4bce85fa2c221d65574f77dab21202867b5061aaa9972e2e43b352a88bc1d91534291fadf3c7e9a0ae2480476ff41f8463f3b89a77b6d3e32eda20fc3c724c6b9435b1427ef4f29a05ef3abf720f9cd2358b468e0426f3d540768b8022fb53285fe1abcccb75d598f934b8d6281d51dcf4ea3359c311a712cafb82bc9583ea28ef8788eff863d68e4b23cb788d054310d65497426d61b04fe2b0abe8bb54bb1eb325020d9510140d3771d433f0426e97e048ab1366864872ffce0ab8bf420f43cdde8af9be0b015bbd7064b58f7c4625d3e89cc8c7f0969e31ba3ca7e67d07ce9fa1052118326f12b3a24069027454960dfbc8ac4e9e8b3ad0c687312b83e02f3b8024237fb0bb7e0c94071722dfd8ed75f8e43b92bcb6f4844a17901410348d7d227ef0923def9bee7f979dfe93ccb2b25ea4b07749fac6d3db09c7f46503a0cb2761d9750b4a5474fbc00d1d9c579a82fdcfa35a777866caaa283d4e59a86259743af331389872a191fa71b53eb42ea4b0f70ee276972c93a0e22822ab127b7dbcefac37df81390deff8fd13e8bf76be833a99708b5b30838beb02b090d2a5197bc7b3ea915d055bcb68909285e74b6cb84215be919de967b7318af6658cc8ab4fa1d204dc11a2ede5f49ddf399ce1d8b0486ac849c82486807bafdb924b2607b673583dbb3705337cc2b965d6537e4934e0bdcd5f2af6db4a10c7c0fac563bf3184c6a55d52bd9b565740e0cfaf037b25ae3711f6bcd2a59f30de9d0009024fe2f02fcf009a0d6da5df309f5be5a636e15a83288774523310ffb9ea716fd0214ba8a5fb195fa2ac0debe522011c031391d0d2fe5f9d6aa26a6f8429d3072fc59e624cfe96605910cbd4d99d40221cd7f22008853d7c22f4dcc79a4143e3c3413d5b5ede09ce91d3fef86a548dba1a1bdcfeee1ffe5df9fef98462e0b316aaf41cd041c43af14fdb98cc7beef2fa806056123b833b2d558d47cc26c8dc5f89e6854cafa01eda6bb6017dcd92177bd75bd63fe895744f7ec4bcbd7e4690b40e03ca02a2ae7005af001f2fdc484d92cf565fdd297db7752e94c747362760a14e746548e098b1e4e4156a8da267d6e05952a96f1441093a92b931862afaeb960a2552aa4dbd94e2d182bd76131994a2927fc44293fcaa3cd3b22992f058cdfe7d14ffb2e1080fcd4069148c5cfac7dfddc72177205e2dc296e2de81b4ace967900329a1184776be2f2c17f2adc4df4f40d08757794435ca567cf5f2e2f3d7b889f88de1e5caa6adcd79b3acfef68e033007d8a49cd8798e8a10bd9af2faf516f63c4a115697d83031905d8b5e44773a1583b39e06c06733d61b37b0bce7989ed3bf389ad62a4372a232d061468c09738e706f1e74c2dafa021b7b37a97d3d5ea52ac4e7c6ccdcac1b2f0da49a9ca187d08a555b57eedfefd9fd9433bade4d6e8466ab5c2551d29cf887b5f25347bda14af7ee30a152bd22eae727b5c08c183c058aeffc541769a29fea2533b3b555a0cbb6af0a422fdcbe696763f71584dfc8c4663ae7fb9fb1877d82078212d7456898e7d5f76e009e9ce936d86aa24f69e00ba5f0c9add91f89990043074c6623ccaedd3691fbedea0bbb68727671ebf0e0e8dec30daeae45e09909403b9d7b5f32cd734da43dffb385b47f9c5131d54af03fe595b1dee4245ad01eb8dcb8f948c795aa5a39974d33fe07948dc02cd9fe753ce08f1e90e6237b052611bc2b31b1f7783c4cc20c441bb5be6a65f71b16227fc9d8980978370c4aa304b967c461a90d803e625a9cbcb824c3a736dc2b49066f818c28d42aeec36079876dfb6aa26db800514dfb5da7792905ffeef7c98018198babbc9858345ad0bef6413636670447f27eccf1c8979fdf8046f91c2f4500a83822632933652ff0e2209d848bb3b7e94f80135e8b6e5b96827cafcb410f5ccbeffeab9e7fe54bfb2858a41ddf9250becd37a84ffde58f6d5491674af2b1ab9119a51030ed2e9285ed3671035f7e71237f6c532459c21a6f844a500da51952b420090773b93179ccc67447737c9df98595a105cb3ab01847e03a1d176e51e84bdfda3aa09267129df556cdb945c5bdb1f11423a64ccda9efa47e8830b1c1ab2ea4a2e633c3551f672e30b3862253c361e4c22ecbdaf9edf34c1c2f93061e648984386d434ad74148b74d510a2429ad05908704c4358f49932174c5435f19b1492ceaf8a60d5bc26c7825509d2eadad26ba4c408efae197daa8311be1f217b4a4c5edaa64847ef8d3167979dab8e9f6c0078ed261cd108831bb3ddc07cd8d471267f7297098aa4bcc75044f1ecb33d0a50c729abbcd51442325acb8c468e90c8c2e9b6a297b10026d9b18265155609eebf4174b88c5d6e3f6040b0d50581f40545f6b879edf56595ca4aa064b6c92c3dbee00000000000000000000000000000000070e131b2027"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "vec": [
+                        {
+                          "vec": [
+                            {
+                              "symbol": "Contract"
+                            },
+                            {
+                              "map": [
+                                {
+                                  "key": {
+                                    "symbol": "args"
+                                  },
+                                  "val": {
+                                    "vec": [
+                                      {
+                                        "address": "CDWLOTBOANB5AMAFNDXLNFV4TG63KHOKPXMAPGRRUWQMXRLQ3LBLD6EZ"
+                                      },
+                                      {
+                                        "address": "GBC6PVU7ZXFCFFNDDG3A57XIFI6ON7POQXUY62522OUW4JYTV4CDXXTD"
+                                      },
+                                      {
+                                        "i128": "100000000"
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "key": {
+                                    "symbol": "contract"
+                                  },
+                                  "val": {
+                                    "address": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+                                  }
+                                },
+                                {
+                                  "key": {
+                                    "symbol": "fn_name"
+                                  },
+                                  "val": {
+                                    "symbol": "transfer"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": false,
+          "event": {
+            "ext": "v0",
+            "contract_id": "CDWLOTBOANB5AMAFNDXLNFV4TG63KHOKPXMAPGRRUWQMXRLQ3LBLD6EZ",
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "fn_call"
+                  },
+                  {
+                    "bytes": "86db0ce5001d47ce27d3da24865528f31570f2ab0b9dd8f103dce9f00a26a4ca"
+                  },
+                  {
+                    "symbol": "get"
+                  }
+                ],
+                "data": {
+                  "address": "GBC6PVU7ZXFCFFNDDG3A57XIFI6ON7POQXUY62522OUW4JYTV4CDXXTD"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": false,
+          "event": {
+            "ext": "v0",
+            "contract_id": "CCDNWDHFAAOUPTRH2PNCJBSVFDZRK4HSVMFZ3WHRAPOOT4AKE2SMUVJQ",
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "fn_return"
+                  },
+                  {
+                    "symbol": "get"
+                  }
+                ],
+                "data": {
+                  "map": [
+                    {
+                      "key": {
+                        "symbol": "classification"
+                      },
+                      "val": {
+                        "u32": 3
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "evidence_hash"
+                      },
+                      "val": {
+                        "bytes": "36c04ad5042ebdbc389716f557a98a819e0f84c8fea2d729ad7a7b734dd88176"
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "expires_at"
+                      },
+                      "val": {
+                        "u64": "1799614530"
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "flags"
+                      },
+                      "val": {
+                        "u32": 1
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "issued_at"
+                      },
+                      "val": {
+                        "u64": "1797022536"
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "publisher"
+                      },
+                      "val": {
+                        "address": "GBRU2VSGD5XELKXA2KTEI2RZEIDEIEMIZYBLXD6YLTGXARDLZ6PHE25I"
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "revoked"
+                      },
+                      "val": {
+                        "bool": false
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "subject"
+                      },
+                      "val": {
+                        "address": "GBC6PVU7ZXFCFFNDDG3A57XIFI6ON7POQXUY62522OUW4JYTV4CDXXTD"
+                      }
+                    },
+                    {
+                      "key": {
+                        "symbol": "version"
+                      },
+                      "val": {
+                        "u32": 1
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": false,
+          "event": {
+            "ext": "v0",
+            "contract_id": "CDWLOTBOANB5AMAFNDXLNFV4TG63KHOKPXMAPGRRUWQMXRLQ3LBLD6EZ",
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "error"
+                  },
+                  {
+                    "error": {
+                      "contract": 4
+                    }
+                  }
+                ],
+                "data": {
+                  "string": "escalating Ok(ScErrorType::Contract) frame-exit to Err"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": false,
+          "event": {
+            "ext": "v0",
+            "contract_id": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "error"
+                  },
+                  {
+                    "error": {
+                      "auth": "invalid_action"
+                    }
+                  }
+                ],
+                "data": {
+                  "vec": [
+                    {
+                      "string": "failed account authentication with error"
+                    },
+                    {
+                      "address": "CDWLOTBOANB5AMAFNDXLNFV4TG63KHOKPXMAPGRRUWQMXRLQ3LBLD6EZ"
+                    },
+                    {
+                      "error": {
+                        "contract": 4
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": false,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "host_fn_failed"
+                  },
+                  {
+                    "error": {
+                      "auth": "invalid_action"
+                    }
+                  }
+                ],
+                "data": "void"
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": false,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "read_entry"
+                  }
+                ],
+                "data": {
+                  "u64": "10"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": false,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "write_entry"
+                  }
+                ],
+                "data": {
+                  "u64": "0"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": false,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "ledger_read_byte"
+                  }
+                ],
+                "data": {
+                  "u64": "92"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": false,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "ledger_write_byte"
+                  }
+                ],
+                "data": {
+                  "u64": "0"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": false,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "read_key_byte"
+                  }
+                ],
+                "data": {
+                  "u64": "40"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": false,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "write_key_byte"
+                  }
+                ],
+                "data": {
+                  "u64": "0"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": false,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "read_data_byte"
+                  }
+                ],
+                "data": {
+                  "u64": "92"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": false,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "write_data_byte"
+                  }
+                ],
+                "data": {
+                  "u64": "0"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": false,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "read_code_byte"
+                  }
+                ],
+                "data": {
+                  "u64": "0"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": false,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "write_code_byte"
+                  }
+                ],
+                "data": {
+                  "u64": "0"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": false,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "emit_event"
+                  }
+                ],
+                "data": {
+                  "u64": "0"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": false,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "emit_event_byte"
+                  }
+                ],
+                "data": {
+                  "u64": "0"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": false,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "cpu_insn"
+                  }
+                ],
+                "data": {
+                  "u64": "3897673"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": false,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "mem_byte"
+                  }
+                ],
+                "data": {
+                  "u64": "2579037"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": false,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "invoke_time_nsecs"
+                  }
+                ],
+                "data": {
+                  "u64": "1022592"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": false,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "max_rw_key_byte"
+                  }
+                ],
+                "data": {
+                  "u64": "40"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": false,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "max_rw_data_byte"
+                  }
+                ],
+                "data": {
+                  "u64": "92"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": false,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "max_rw_code_byte"
+                  }
+                ],
+                "data": {
+                  "u64": "0"
+                }
+              }
+            }
+          }
+        },
+        {
+          "in_successful_contract_call": false,
+          "event": {
+            "ext": "v0",
+            "contract_id": null,
+            "type": "diagnostic",
+            "body": {
+              "v0": {
+                "topics": [
+                  {
+                    "symbol": "core_metrics"
+                  },
+                  {
+                    "symbol": "max_emit_event_byte"
+                  }
+                ],
+                "data": {
+                  "u64": "0"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -253,3 +253,25 @@ fn auth_msg_view_matches_helper() {
     let p = payload(&fx, 11);
     assert_eq!(fx.client.auth_msg(&p), auth_message(&fx.env, &fx.account, &p));
 }
+
+/// Prints host budget for one native ML-DSA-65 verify vs. full __check_auth.
+/// Run: cargo test -p aegisq-protected-account bench_ -- --nocapture
+#[test]
+fn bench_ml_dsa_verify_cost() {
+    let fx = setup();
+    let to = Address::generate(&fx.env);
+    let p = payload(&fx, 12);
+    let sig = sign(&fx, &fx.sk, &p);
+    let msg = auth_message(&fx.env, &fx.account, &p);
+    let mut budget = fx.env.cost_estimate().budget();
+
+    budget.reset_unlimited();
+    fx.env.crypto().ml_dsa_65_verify(
+        &fx.client.pq_key(), &msg, &sig.ml_dsa, &Bytes::from_slice(&fx.env, ML_DSA_CONTEXT));
+    let (vc, vm) = (budget.cpu_instruction_cost(), budget.memory_bytes_cost());
+
+    budget.reset_unlimited();
+    check(&fx, &p, &sig, &transfer_ctx(&fx, &fx.token, &fx.account, &to, 10)).unwrap();
+    let (ac, am) = (budget.cpu_instruction_cost(), budget.memory_bytes_cost());
+    std::println!("ml_dsa_65_verify: cpu={vc} mem={vm}; full __check_auth: cpu={ac} mem={am}");
+}
