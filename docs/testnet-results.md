@@ -106,7 +106,330 @@ DEPLOYER_SECRET=$(stellar keys show aegisq-deployer) node scripts/demo-ab.mjs > 
 
 ## Not covered by these runs
 
-- The per-tx limit is in XLM base units (100 XLM), not USD. Reflector is not integrated.
-- There is no approval manager yet: `ApprovalRequired` is a hard reject.
-- Hybrid mode (passkey AND ML-DSA), Cavos, Trustless Work, ZK and StellarExpert are not started.
+- In these runs (code v1) the per-tx limit was in XLM base units only. The Reflector USD limit (code v4) is measured in the "Demo D" section below.
+- These runs used account code v1, which has no approval manager, so `ApprovalRequired` was a hard reject. Code v2 with the approval manager was uploaded later (wasm `148e38a82bc5f40ddc73e052d36b5792dcf2710206501164469f638477a882fb`, tx [a61628a2…](https://stellar.expert/explorer/testnet/tx/a61628a2ccdb46e91bed23fd249ffa31be254810ad0c26b6a933223717855eb2)). It is exercised by the web E2E suite; see STATUS.md.
+- Hybrid mode (passkey AND ML-DSA) is measured in the next section (account code v3, web E2E run). Trustless Work escrow, Cavos and the ZK private approver have their own sections below.
 - Demo F bypass cases (invalid signature, replay, downgrade and others) are covered by unit tests only and have not been run on Testnet yet.
+
+## Hybrid mode (account code v3): passkey AND ML-DSA
+
+Account code v3 adds an optional WebAuthn P-256 passkey. When one is stored, `__check_auth` first verifies the ML-DSA-65 signature, then requires exactly one WebAuthn assertion. It checks the assertion's `type` (`webauthn.get`), its challenge (the base64url Soroban signature payload), the rpIdHash, the UP and UV flags, and the signature itself via `secp256r1_verify` over `sha256(authenticatorData ‖ sha256(clientDataJSON))`. Missing assertion: `#20 PasskeyRequired`; failing assertion: `#21 PasskeyInvalid`.
+
+- Code v3 wasm `9219c14cade1cbe0bec6d53fe2755152b8bb5694a651799e7696a4a9f1f4cfbf` (22,296 B), upload tx [eb562692…](https://stellar.expert/explorer/testnet/tx/eb562692b67002e363013bf6cea99e3819f6d41fd615ca80706963ab5f4cd804).
+- Run: `web/e2e/hybrid.spec.ts`, 2026-12-12, against the production build on `http://localhost:3100`. The passkey came from Chromium's **CDP virtual authenticator**: real WebAuthn API and real P-256 signatures, but software, not a hardware authenticator.
+- Hybrid account `CAO3RGHJ5PGQZ5675TUCK5LHVN3R2NU3EFQQ6MZM3KQUMU6L326DMKQR` ([contract](https://stellar.expert/explorer/testnet/contract/CAO3RGHJ5PGQZ5675TUCK5LHVN3R2NU3EFQQ6MZM3KQUMU6L326DMKQR)), deployed with the passkey as a constructor argument in tx [507e6cce…](https://stellar.expert/explorer/testnet/tx/507e6ccecd040350c66034f629f5058d90ef91d7f40bba273ceea09b5895ba8e).
+- 5 XLM payment signed with both factors: tx [d18767a0…](https://stellar.expert/explorer/testnet/tx/d18767a08549b4ce03b80e27b7c7acddb36a9121aa8911ed4d9d27eed3c1d15b), `SUCCESS`, ledger 6,210,667.
+
+| Metric (from `getTransaction`) | Hybrid payment | Quantum payment (Demo A, code v1) | Testnet per-tx limit |
+| --- | --- | --- | --- |
+| Envelope size (XDR) | **4,972 B** (3.76%) | 4,596 B | 132,096 B |
+| CPU instructions, declared (simulation) | 7,690,537 (1.9%) | 4,299,336 | 400,000,000 |
+| Declared disk read / write bytes | 144 / 596 | 144 / 596 | 200,000 / 132,096 |
+| Footprint (read-only + read-write) | 6 + 4 | 6 + 4 | |
+| **Fee charged** | **28,638 stroops** (max fee 35,115) | 26,834 stroops | |
+
+The passkey adds 376 B to the envelope (authenticatorData, clientDataJSON and a 64-byte signature) and about 3.4M declared instructions. Some of those instructions come from code v3 itself, not only from `secp256r1_verify`: these are declared values, and the two runs use different code versions, so this is not an isolated measurement of P-256 verification. No limit was approached.
+
+The deploy transaction measured 5,608 B, 1,522,265 declared instructions and a 733,871-stroop fee. Most of that fee is rent for the new instance, which holds the 1,952-byte ML-DSA key and the passkey.
+
+Negative case, same run: the virtual authenticator was removed and a 1 XLM payment was attempted. WebAuthn failed in the browser, the client showed "Passkey signature failed, nothing was submitted", and no transaction was sent. The on-chain refusals (`#20` without an assertion, `#21` for a wrong key, challenge, rpId or missing UV) are covered by the contract unit tests, not by a Testnet run.
+
+## Demo D: dynamic USD limit with Reflector (account code v4)
+
+Account code v4 adds an optional `usd_limit` to the policy, with four fields:
+- `oracle`: a SEP-40 feed.
+- `max_per_tx_usd`: the threshold, in USD with 7 decimals.
+- `max_price_age`: the oldest acceptable price, in seconds.
+- `assets`: maps each token to its feed asset and token decimals.
+
+For a direct transfer, `__check_auth` calls the feed's `lastprice` and `decimals`. It computes `usd7 = amount × price × 10^7 / 10^(token_decimals + feed_decimals)`, with checked arithmetic and rounding down. Outcomes:
+
+| Situation | Result |
+| --- | --- |
+| USD value above the threshold, or too large to compute | `ApprovalRequired (#5)`; the payment must go through the approval manager |
+| Token not mapped, price missing, or price ≤ 0 | `PriceUnavailable (#22)` |
+| Price older than `max_price_age` | `PriceStale (#23)` |
+
+Valuation fails closed: when it cannot price a payment, the direct transfer is refused. The approval manager remains the explicitly authorized review path. A read-only view, `quote_usd(token, amount)`, returns exactly the value `__check_auth` computes, and the UI uses it for previews.
+
+**Feed (verified on-chain, 2026-12-12).** Reflector Pulse "External CEXs & DEXs" on Testnet, `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63`, listed on developers.stellar.org ("Oracle providers").
+- `base()` = `Other("USD")`, `decimals()` = 14, `resolution()` = 300 s, `version()` = 7.
+- `assets()` includes `Other("XLM")`.
+- `lastprice(Other("XLM"))` returned 12,395,190,349,614, i.e. $0.12395190349614, 148 s old at read time.
+- Price reads in the Pulse contract charge no fee and need no auth; `fee_config` is only used by `extend_asset_ttl`. This is from the source at github.com/reflector-network/reflector-contract.
+
+**Code v4:** wasm `1ad7c2ed74de08669e55e8a96bc16a34c4b83c272ad7c9fe9ba88f0ddeb8d921` (28,451 B), upload tx [f94f1d7f…](https://stellar.expert/explorer/testnet/tx/f94f1d7fca12509bc88cce44f7931824a8c8cbfac4b01723380532e944e80cbf).
+
+**Run:** `web/e2e/journeys.spec.ts`, "Demo D", 2026-12-12, on account `CDOEL4JIZ3GX4TEX7WH5RTONYG2VTOQMXWXWE7DTCMBSBWL3VWHWLEBA` ([contract](https://stellar.expert/explorer/testnet/contract/CDOEL4JIZ3GX4TEX7WH5RTONYG2VTOQMXWXWE7DTCMBSBWL3VWHWLEBA)). The threshold was **$1**, not the README's $500, to keep the Friendbot-funded account small; the code path is the same.
+
+| Step | Result | Tx |
+| --- | --- | --- |
+| `set_policy` v3: USD limit $1, max price age 900 s, XLM to `Other("XLM")` | SUCCESS | [c6c9c8ee…](https://stellar.expert/explorer/testnet/tx/c6c9c8eec1d91953ba9d26e46c0e629a47cb8eac63104b25a237f9fa0e1469bd) |
+| Scan 9.9 XLM. Below the 10 XLM threshold, so only the USD rule applies. | `quote_usd` = **$1.2272838**. Preview: `ApprovalRequired (#5)`, no sign button, "Request approval" offered | not submitted |
+| 2 XLM direct payment, ML-DSA signed | SUCCESS. The footprint includes the Reflector contract, so the price was read inside `__check_auth` | [641cd6ba…](https://stellar.expert/explorer/testnet/tx/641cd6ba996d85c7573b42c3b09567a21ec7dbddf3a55e7c1c22b641bab7470a) |
+
+The payment with an oracle read in `__check_auth`, compared with Demo A (code v1, no oracle), from `getTransaction`:
+
+| Metric | Demo D payment | Demo A | Limit |
+| --- | --- | --- | --- |
+| Envelope size | 4,708 B | 4,596 B | 132,096 B |
+| Declared CPU instructions | 5,870,090 | 4,299,336 | 400,000,000 |
+| Footprint (read-only + read-write) | 8 + 4 (+ oracle instance and price entry) | 6 + 4 | |
+| Fee charged | 20,583 stroops (max 25,963) | 26,834 stroops | |
+
+**What this run does and does not show.**
+- The 9.9 XLM refusal came from simulating the account's `quote_usd` view against the real feed, plus the preview. A signed direct transfer above the USD limit was **not** submitted.
+- The `__check_auth` refusal paths are covered by six contract unit tests (`demo_d_*`, `usd_*`, `unmapped_token_and_overflow_fail_closed`, `approval_path_still_pays_above_the_usd_limit`, `invalid_usd_limits_rejected`) with a SEP-40 mock feed: above the limit, the live price changes, stale (#23), missing or zero price and unmapped token (#22), overflow, and the approval path.
+- The daily limit is still counted in token units, not USD.
+
+## Trustless Work escrow (protected payments)
+
+AegisQ uses Trustless Work's **single-release** escrow through its Testnet REST API (`https://dev.api.trustlesswork.com`). The API key stays on the server: `web/.env.local` is git-ignored, and the browser calls `/api/escrow/<action>`. The API returns unsigned transactions, and AegisQ decodes each one before signing it. It must be a single call to the expected contract and function, with the right source, our role address, the agreed amount, roles and asset, source-account auth only for that call, and a fee of at most 1 XLM. Every hash is then confirmed on Stellar RPC.
+
+**How funding keeps AegisQ in control.** We read the escrow contract source (`Trustless-Work/trustlesswork-smart-contract-stellar`, `contracts/escrow/src/core/escrow.rs`). `fund_escrow` checks the signer's balance, calls `require_auth` and does `token.transfer(signer → escrow)`. It writes nothing else, and release checks only `token.balance(escrow) ≥ amount`. So the protected account funds an escrow with an ordinary **USDC `transfer` to the escrow's contract address**. That transfer needs the account's ML-DSA signature and passes every policy rule: allowlist, per-transaction, daily and USD limits, registry, and freeze. Once the USDC is in the escrow, Trustless Work's roles control it, and AegisQ's policies no longer apply.
+
+**What we found by probing the API (2026-12-12, scratch script; Testnet only):**
+- `trustline.address` must be an asset **issuer**. A SAC address gives "Issuer is invalid", and `native` is not a valid address. Native XLM cannot be escrowed through the API, so escrows use Circle Testnet USDC (`GBBD47IF…LFLA5`, SAC `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`).
+- The API requires every role account to have a USDC trustline ("could not be validated" otherwise).
+- `amount` is a human decimal. `2` was written on-chain as `20000000` (7 decimals).
+- The deploy transaction calls `tw_new_single_release_escrow` on `CDHBR6AFWLSLZGAQSXGYRBUEMZHV4AYHH7EAXVOU5VKOV3P5LSERR37D`. AegisQ pins that address.
+- "The dispute resolver cannot dispute the escrow": a dispute must be opened by a different role.
+- Array query parameters need `contractIds[]=` / `addresses[]=`.
+
+**Lifecycle proven with plain-transfer funding** (scratch script, 2-USDC escrows, roles held by a Friendbot key):
+
+| Step | Release run: escrow `CACNLRKVKZH4LUCANYEOZH3O4NVUFLVSTBI5VQBGLAR5IUVWVEAPDFHJ` | Dispute run: escrow `CCVWQQVXUTOKFII4KGF3K6ACRBHHRYK6KMYEUORLXICPIPIZQJXKGBW2` |
+| --- | --- | --- |
+| Deploy (TW-built, signed by role key) | [9cda6219…](https://stellar.expert/explorer/testnet/tx/9cda62198a92da6ffb6ccb18d671c9862e0038df23c15efdc4174c006c2157e0) | [07033283…](https://stellar.expert/explorer/testnet/tx/07033283760f3afa835f9a30d26184be60bb2ced9e07949a3cf57202362c4524) |
+| Fund by plain USDC `transfer` | [a1ff3039…](https://stellar.expert/explorer/testnet/tx/a1ff3039ff41f3067648b514c50d02b4b317eb4d03febde520b8446088e36b0a). TW API balance 2, "No inconsistencies were found" | [dee4d384…](https://stellar.expert/explorer/testnet/tx/dee4d384c089d6e3eee4cf697fc536737afafc47fb8b15c74659b45969712928) |
+| Milestone completed → approved | [9ed41929…](https://stellar.expert/explorer/testnet/tx/9ed41929b3287e23a98d0393789fde95d4c529fc4f37a32e16e848d4aac0a146) → [f95fceb1…](https://stellar.expert/explorer/testnet/tx/f95fceb160185fae37a1d90811347b641dc0f2c3c4bd83de554029e95b2f9807) | Dispute [4df280e2…](https://stellar.expert/explorer/testnet/tx/4df280e28b90b3ef4ff00a8d910dbf127266f4af74ec8be81178807199d6dc6d) |
+| Release / resolve | Release [ac84731e…](https://stellar.expert/explorer/testnet/tx/ac84731ede1bfc67569a13af794164560419d336420ff3ebe2aa4e5bcaf24ab6): receiver got **1.994 USDC**, escrow 0 | Resolve [000e4d22…](https://stellar.expert/explorer/testnet/tx/000e4d22f59e605a40ffd8271f6177b4f590dc0ab60e67ad27ca0e319bfdcde2): **1.994 USDC refunded to a contract account** (`CDOEL4JI…`, the Demo D protected account), flags `resolved` |
+
+The 0.006 USDC difference is Trustless Work's 0.3% fee (`amount × 30 / 10000`, from `modules/fee/calculator.rs`). It is taken on release and on resolution.
+
+**In-app run** (`web/e2e/journeys.spec.ts`, "Trustless Work", 2026-12-13, production build on `http://localhost:3100`):
+- Protected account `CCW5CUIFUVGHRIKT2N3XMZG4A5RHUNNOOBTNAZEGAWAKJLVDL7DW43TB` (code v4). It was created by the same run, with the Demo D policy: a $1 USD limit, now with USDC added to the allowlist and mapped to Reflector `Other("USDC")`.
+- The fee key held the approver, service-provider, release-signer and platform roles. The account's guardian key was the dispute resolver.
+- Top-up: the fee key sold 20 XLM on the Testnet DEX and deposited **47.7095984 USDC** into the account.
+
+| Case | Steps (all `SUCCESS` per `getTransaction`) | Outcome |
+| --- | --- | --- |
+| A. Release, 0.5 USDC (≈ $0.50) | Deploy [c8a79ced…](https://stellar.expert/explorer/testnet/tx/c8a79ced967111d6e87395efa9cf08b4c688db04ed43d205a6a12d57258ed799) → **ML-DSA-signed funding** [7a650a2d…](https://stellar.expert/explorer/testnet/tx/7a650a2dab5d4313a0d14f43331eacc34e6c0397ab63bbf54ca1bb7683f6e58c) → delivered [51ca2b29…](https://stellar.expert/explorer/testnet/tx/51ca2b2932ff9ac0893962d5c7c8a3c4c39da99ed2b4871b8996794ace6bf9f6) → approved [626c0e31…](https://stellar.expert/explorer/testnet/tx/626c0e31885dffa974bb259bae28e165995b4e9ab5b98242aa72c0c98a4f690a) → released [a17830f6…](https://stellar.expert/explorer/testnet/tx/a17830f6f6f409c2ad336285f92d47de2a10601ab0c13eec4a27a5c4e8a3d31e) | Escrow `CC73HQKT…Q5AK` "Released", balance 0. Receiver was due 0.4985 USDC. |
+| B. Over the USD limit, 2 USDC (≈ $2 > $1) | Deploy, then funding attempt | **Refused by the protected account** in the enforcing simulation: `ApprovalRequired (#5)`. Nothing was submitted, and the escrow stays "Requested (not funded)". |
+| C. Dispute → refund, 0.5 USDC | Deploy [d36ea5ef…](https://stellar.expert/explorer/testnet/tx/d36ea5ef3b6ff5a4948e33d4d3b5579af6e176d6cf72e79d2215dce4c16f73c5) → ML-DSA funding [762a2756…](https://stellar.expert/explorer/testnet/tx/762a275648cb77eee4b949cc9d430e3708073bf74255781c7147caa27f19f056) → dispute by approver [75e529e2…](https://stellar.expert/explorer/testnet/tx/75e529e201eab4b917c13d78219ad72be69c542c652d9b89d185f934f5c7b7e0) → resolve by guardian [52570898…](https://stellar.expert/explorer/testnet/tx/525708988a4c785cf2b4c6d21c86e6e2591651a4510002667aa52e2bf169ffc7) | Escrow `CCH3HJTI…RQS4` "Resolved by dispute resolver", balance 0. The refund went to the protected account. |
+
+The funding transaction is the AegisQ-controlled step. Its auth entry is `address_v2` for the protected account, checked in `__check_auth` with ML-DSA, the policy and the Reflector USD valuation.
+- Envelope: 4,808 B.
+- Declared instructions: 5,968,582.
+- Footprint: 9 + 4.
+- Fee charged: 271,358 stroops. Most of this is rent for new ledger entries, such as the escrow's first USDC balance and the account's first USDC daily-spend entry. A repeat XLM payment cost about 20k (Demo D).
+
+The other steps cost 6,852 to 15,341 stroops each, and each deploy 340,431. No limit was approached.
+
+**Limits of these runs.**
+- Case B was refused in the enforcing simulation, not by a submitted failing transaction. The error text shown is the generic #5 meaning. The cause is the USD limit, since 2 USDC is below the 10-unit per-transaction limit.
+- We did not check the receiver's balance after case A in the app (the throwaway receiver's secret is discarded). The scratch-script release run above measured 1.994 of 2 USDC at the receiver.
+- Trustless Work's API is a hosted service. AegisQ checks what it signs and confirms hashes on-chain, but it depends on the API to build transactions and to index escrows.
+
+## Cavos embedded wallet (unprotected external account)
+
+`@cavos/kit` 0.7.1 is integrated as an **external, unprotected** account. The user signs in through Cavos (Google, or an emailed code), and Cavos maps that user to a classic Stellar Testnet `G…` account. The account's key lives in the Cavos vault (an iframe on `vault.cavos.xyz`), not in AegisQ. AegisQ can use this account in three ways:
+- as the session fee payer;
+- as a Trustless Work role holder;
+- as a source of funds for the protected account.
+
+It never authorizes spending from the protected account, which still needs ML-DSA.
+
+Configuration: `NEXT_PUBLIC_CAVOS_APP_ID` is public. The dashboard must list:
+- allowed web origins `http://localhost:3000` and `http://localhost:3100`;
+- callback URL `…/app/settings`.
+
+**Finding:** the id shown under the dashboard's "Production context" works only with `environment: "production"`. We checked this with the same id against Cavos's wallet registry:
+- `environment=development` returned "Invalid App ID", the same as a made-up id.
+- `environment=production` returned "Invalid user token", meaning the id is valid and only the login token was missing.
+
+The app therefore defaults to the production console environment. The chain network is always Testnet.
+
+Email sign-in codes are only delivered to domains that publish MTA-STS, such as Gmail, Outlook and Proton (per Cavos docs). Other domains get "This email provider is not supported yet."
+
+**Run (2026-12-13, manual: the user signed in with Google on `http://localhost:3100`; the sign-in cannot be automated).** Cavos account `GBPCTDKRZYJDYNK7CP3U3IXPHT62LQUYWISJOAJH7TFV5IKEYY6B2T3L`.
+
+| Step | Tx | Verified on Horizon / RPC |
+| --- | --- | --- |
+| Create (sponsored by Cavos) | [5d162630…](https://stellar.expert/explorer/testnet/tx/5d162630d8e4c73e1b7a186b3ee1990a476408faa492a5c789615e9c0fd55ceb) | Ops: `begin_sponsoring_future_reserves` → `create_account` (starting balance 0) → `manage_data cv:v` → `end_sponsoring`. Source and fee payer: the Cavos relayer `GCCEAFPN…`. Single signer: the account key, weight 1. |
+| Testnet XLM ("Get 9,990 Testnet XLM") | [6e60bf58…](https://stellar.expert/explorer/testnet/tx/6e60bf58468cc8dc198d9959b670abbc9caed31b5d516febd0986638ba9f4b43) | Payment of 9,990 XLM from a throwaway Friendbot key. |
+| **Cavos-signed transfer into a protected account** (Wallet → "Move") | [d1fe7e72…](https://stellar.expert/explorer/testnet/tx/d1fe7e72100c3d4ed235348859125251bf25b3074a52ddea614dd636333ae84d) | `SUCCESS`, ledger 6,225,443. Source and fee payer `GBPCTDKR…`. XLM SAC `transfer(GBPCTDKR… → CDWLOTBO…, 5 XLM)`, source-account auth. One envelope signature with hint `44c63c1d`, which is the account key. Fee charged 19,857 stroops. |
+
+The recipient `CDWLOTBO…` is the Demo A/B protected account, watched in that browser. The vault signed the envelope; AegisQ accepted the vault's output only because it had the same transaction hash it built and a valid signature from the account or control key (`checkCavosSignature`, unit-tested).
+
+**Not covered.** No Trustless Work escrow has been run with the Cavos account as role holder; the code path is the same `TxSigner`. Cavos sign-in is not part of the automated E2E suite because it needs a real Google or email login.
+
+## ZK private approver (role gate)
+
+A member of an approver group proves in the browser that they hold a credential in the group's Poseidon Merkle tree, bound to one payment intent. The proof does not reveal which member they are. The **role gate** contract verifies the Groth16 proof (BN254) on-chain with the native host functions (`g1_msm`, `g1_add`, `pairing_check`) and burns the proof's nullifier. Once `k` distinct members have proved, it calls the protected account's `approve` as a single policy approver. The protected account contract is unchanged. Circuit, setup and trust limits are described in [zk/README.md](../zk/README.md).
+
+**Trusted setup (Testnet prototype, re-run 2026-12-14).**
+- Phase 1 is the PSE Perpetual Powers of Tau (`ppot_0080_13.ptau`, 80 contributions). `snarkjs powersoftau verify` passed ("Powers of Tau Ok!"; single-threaded, well over an hour).
+- Phase 2 (`zk/scripts/phase2.sh`) has **three contributions**, each with fresh entropy that is never stored, followed by a **random beacon**:
+  - The beacon is the hash of Stellar Testnet ledger 6,251,451, chosen at ledger 6,251,439, before it closed: `13d69cc5…f5ff`, 2^10 iterations.
+  - Nobody knew the beacon in advance, so the final key depends on a value no contributor could choose.
+  - The transcript, with contribution hashes, beacon and key hashes, is in [zk/ceremony/transcript.json](../zk/ceremony/transcript.json).
+- **Honest scope:** all three contributions ran on one machine, by the AegisQ team. This is not a public multi-party ceremony. `zk/scripts/contribute.sh` lets outside contributors add rounds before the beacon. The setup is safe if at least one contributor destroyed their entropy.
+- `snarkjs zkey verify` passed against the r1cs and the ptau: it lists contributions #1–#3 and the beacon #4, then "ZKey Ok!".
+- Artifact sha256:
+  - `role.wasm` `76de40eb…` (unchanged circuit)
+  - `role_final.zkey` `5519cdbf…`
+  - `verification_key.json` `9ba6e783…`
+
+The first setup (2026-12-13) had a single local contribution and gate wasm `9678dce5…`. Gates deployed from that build keep their old verification key. The app no longer proves for them, and shows them as not reviewed.
+
+**Contract.** `aegisq_role_gate.wasm`, 7,688 B, sha256 `d83f2af70afb07a4babd3441bccde678078da95551f2069e9c1ae7cdba40b5b0`, upload tx [ad91a31c…](https://stellar.expert/explorer/testnet/tx/ad91a31c1fcfb13fa317b8f346e5ed808b14251b2fe6488bcfcff04ae7615ccd). The earlier build (single contribution) was `9678dce5…`, upload tx [fffd3d10…](https://stellar.expert/explorer/testnet/tx/fffd3d108d9d0e177f5080b14ed4b5ad6c8b3e6c8df649e4a9a9bc67be160e71). The CLI probe and the first E2E below used it. The verification key is compiled in, so this hash pins the circuit and the setup. `cargo test -p aegisq-role-gate` passes 8 tests, all with real snarkjs proofs:
+- valid proof;
+- nullifier reuse (#2);
+- other intent, other nullifier, swapped proof points and other root (#3);
+- non-canonical nullifier (#1);
+- non-canonical root and bad thresholds refused at construction;
+- 2-of-N needing two distinct members.
+
+In the unit-test budget, `approve_private` costs 26,850,181 CPU instructions and 339,366 bytes of memory.
+
+**CLI probe (2026-12-13).**
+- Gate [CBLEG4XC…](https://stellar.expert/explorer/testnet/contract/CBLEG4XCWUM7KY7AG7JYOHFIB27EIB2O6E5QM7XHYL2U442WHRMENDO2), deploy tx [beb3fb71…](https://stellar.expert/explorer/testnet/tx/beb3fb710e7a2017731b7f4393b222923c2bd01e980bf2a88e3f84809b939b67).
+- Threshold 2, so one proof only counts and the account is not called.
+- Root from the 3-member test group of `zk/scripts/fixture.mjs`.
+
+| Step | Result |
+| --- | --- |
+| `ext_for(intent)` on-chain vs. the circuit input | identical (`1a574899…fe0d`) |
+| `approve_private` with member #1's proof | [d2b23a0b…](https://stellar.expert/explorer/testnet/tx/d2b23a0b7c363cc5e0136110ee63fd356ad1f3f6be88e02bec0a6edfd721e415) `SUCCESS`, ledger 6,227,210. Event `zk_appr(1) = (nullifier 15b8a926…, 1, 2)`. |
+| Measured | Envelope 984 B; 28,651,904 instructions (simulated budget, 7% of the 400M limit); footprint 2 read-only + 2 read-write; 268 write bytes. Fee charged 85,840 stroops (resource fee 101,346 declared). |
+| Same proof again | refused in simulation, `Error(Contract, #2)` NullifierUsed |
+| Member #2's proof submitted for another intent hash | refused, `Error(Contract, #3)` InvalidProof |
+| `count(intent)` afterwards | 1 |
+
+The proof transaction is small: under 1 KB, against 4.8–5 KB for an ML-DSA-signed one. No size or resource limit was close.
+
+**In-app E2E (2026-12-13, Playwright against the production build, fresh account `CAPGF755…IOHX`).**
+- Three member credentials were created in the browser vault. A 2-of-3 group gate was deployed and added to the account policy as one approver: approvers = fee key, approver key and gate; threshold 2.
+- 12 XLM (above the 10 XLM per-transaction limit) was requested with ML-DSA.
+
+| Step | Tx | Verified on RPC |
+| --- | --- | --- |
+| Deploy gate [CDHRBL34…](https://stellar.expert/explorer/testnet/contract/CDHRBL343H4LZ3AU4ACKVJSXYHJ7BNVHV6B7XAGVZ3ZRAFQ365XJRVRX) (root, threshold 2) | [f24321f0…](https://stellar.expert/explorer/testnet/tx/f24321f0b9b8eeab7a97a2fbdc67078c577502f16941498af3df6065fac034c4) | `SUCCESS`, `create_contract_v2`, 712 B, fee 79,393 |
+| Add gate to policy (ML-DSA `set_policy`) | [d446a673…](https://stellar.expert/explorer/testnet/tx/d446a673f467b330747975813c8419a8ed53fc4ad601854cd3a94a36f85264f9) | `SUCCESS`, 5,808 B, fee 30,836 |
+| Member 1: browser proof (1.2 s in Chromium, verified locally first) → `approve_private` | [cb436ca9…](https://stellar.expert/explorer/testnet/tx/cb436ca92d8768e4902ec7b6a64710f7c7ea25ec999b2074575d68f9addd46d3) | `SUCCESS`, 1,000 B, 28,651,904 instructions, fee 87,932. Gate event only (1 of 2); the account was not called. |
+| Member 1 again (same nullifier) | none | refused in simulation, gate #2 `NullifierUsed`; count stayed 1 |
+| Member 2 → gate reaches 2 of 2 and approves on the account | [042ef6b7…](https://stellar.expert/explorer/testnet/tx/042ef6b76e233f9ba10d1fb0c22c95ae3a70192471e9367a6da4fa1177a3b03f) | `SUCCESS`, 1,168 B, 29,666,574 instructions, fee 75,340. Events: gate `zk_appr`, account `req_appr` (approver = gate). |
+| A public approver (fee key) approves; the owner executes with ML-DSA | [3d2bb3e1…](https://stellar.expert/explorer/testnet/tx/3d2bb3e17d43eab14cc1d37a6d68ff263a64d9fc41957a39c9dcabcb070b1a82) | `SUCCESS`, `execute`, 4,524 B. XLM `transfer` 12 XLM to `GDP32EET…`, `req_exec`. |
+
+What the chain shows: the account records the **gate** as the approver, and the proofs carry only a nullifier, the root and `ext`. No member index or commitment is revealed.
+
+What the chain did not hide in this first run: all three submissions used the same fee-payer source (`GBDQT2…`), the browser's own key. Anyone who knows whose key that is can link those submissions.
+
+**Since 2026-12-14: one-time submitters.** "Approve privately" now submits each proof from a **new Friendbot-funded Testnet account**. This is on by default and can be switched off. The submitter has no history and is used once, so the fee payer no longer links approvals to each other or to a member's session. What can still be seen: the timing, and the Friendbot request, which carries the browser's IP address. On Mainnet this would need a relayer instead of Friendbot.
+
+E2E with the new setup and one-time submitters (2026-12-14, gate wasm `d83f2af7…`):
+
+| Step | Tx | Source account |
+| --- | --- | --- |
+| Member 1 `approve_private` (proof 1.3 s in Chromium) | [8010a2f7…](https://stellar.expert/explorer/testnet/tx/8010a2f76405414fb5aceca8e1607bb865163abe3b012a5d60fc843e169a3444) `SUCCESS`, 1,000 B | one-time `GBQFSCJC…SC7D` |
+| Member 1 again | none | refused, `NullifierUsed` |
+| Member 2 `approve_private` → gate approves on the account | [1c95c39b…](https://stellar.expert/explorer/testnet/tx/1c95c39bb6aa7953bac56208289932092e02c3fc57763f664528b24e083d324c) `SUCCESS`, 1,168 B | one-time `GBJD54IX…GN3Y` |
+| Owner `execute` (ML-DSA) | [a679e3a0…](https://stellar.expert/explorer/testnet/tx/a679e3a08e0f2dc501d7bead34281dfaa299bed77bf40d987c7f2ccd85016c75) `SUCCESS`, 4,524 B | session fee key |
+
+The two proofs share no source account with each other or with the owner's session.
+
+The member credentials and the group were created in one browser for the test. In real use, each member keeps their own secret.
+
+## USDC payment from Scan & send
+
+The scanner pays in XLM or Testnet USDC (each must be on the policy allow-list).
+- For USDC it simulates the USDC SAC transfer, checks that a classic recipient has a USDC trustline, and reads the account's `spent_today` for USDC (daily limits count per asset).
+- With a USD limit, it values the payment with Reflector's `USDC` feed through the account's own `quote_usd`.
+
+**E2E run (2026-12-13), protected account `CBOMMODX…LRSZ`:**
+- To the demo recipient, which has no USDC trustline, the scanner shows "Recipient has no USDC trustline" and the simulation fails; nothing is signed.
+- To a receiver with a trustline, 0.3 USDC (under the $1 limit): [bb05538d…](https://stellar.expert/explorer/testnet/tx/bb05538d15555676c832ab71805779df46f0bec44f4683375a9a9963f66fcf05). `SUCCESS`, ledger 6,233,420. USDC SAC `transfer(CBOMMODX… → GAVQ6VMI…, 0.3 USDC)`, ML-DSA-authorized. 4,752 B, 5,914,924 instructions, fee 20,812 stroops.
+
+Escrow creation now assesses only the receiver (registry, reputation, account, USDC trustline, history). The payment simulation and policy preview are left out there, because the account funds the escrow contract and the contract checks that funding at funding time.
+
+**Unprotected-account tools (E2E, 2026-12-14).** The fee key on the Wallet page did three things, each signed by the fee key itself:
+1. Added a USDC trustline.
+2. Swapped 5 XLM on the Testnet DEX and received 11.8755222 USDC. The Testnet DEX price is not the market price.
+3. Moved 0.1 USDC into the protected account `CABNHDKY…`: [328aad6a…](https://stellar.expert/explorer/testnet/tx/328aad6aaade53ca3cacffce4126fd2a0b09ddc09d09dee19555ad61fac4807f). `SUCCESS`, USDC SAC `transfer`, 816 B, fee 258,187 stroops. The fee is high because the first USDC into the contract creates its balance entry.
+
+The Cavos card uses the same components with the Cavos signer. That path was not run in E2E, because Cavos sign-in needs a real login.
+
+## Recovery key (account code v5)
+
+Code v5 adds an optional **ML-DSA-65 recovery key** with an owner-chosen timelock.
+- `begin_recovery(new_key, sig)` needs no account auth. The proof is a recovery-key signature over `"AEGISQ-RECOVER-V1" ‖ network id ‖ XDR(account) ‖ nonce (u64 BE) ‖ new_key`, with ML-DSA context `AegisQ/v1/recovery`.
+- `finish_recovery()` installs the new key once the timelock has passed. It can be called by anyone, and it also removes the passkey.
+- During the wait, the current key can `cancel_recovery()` (ML-DSA). `set_recovery` (ML-DSA) replaces or removes the recovery key and discards any pending recovery.
+- The timelock is 2 minutes to 30 days. The app offers 72 h (recommended), 24 h, 7 days, and 2 minutes for Testnet demos.
+
+**Code v5:** wasm `1b4fa4c259f4a35cc8f7b596648d4b6bb5f5044f1d923cdb6141321bfaa7b9a6` (33,386 B), upload tx [8259f716…](https://stellar.expert/explorer/testnet/tx/8259f716c7705293a9d9887ce3266468c0e9146618e684a651f8301dace9f923). This is the current build for new accounts.
+
+The first v5 upload, `5c589910…` (33,165 B, tx [fff60231…](https://stellar.expert/explorer/testnet/tx/fff60231e566a9afe35981ad48e8ef0d3ffec665c54bf2e53b8efeea753f6a6b)), was used for the E2E run and Demo F below. A review afterwards found a gap: in that build, `rotate_pq_key` did not discard a pending recovery, so a recovery started by a thief who holds the recovery key could later overwrite a key the owner had just rotated. The current build discards it (unit test `rotating_the_key_discards_a_pending_recovery`). The app still reads and operates `5c589910…` accounts as code v5. Their owners should cancel any pending recovery explicitly before rotating. Accounts on v1–v4 keep working without recovery; they cannot migrate, because there is no upgrade entry point.
+
+**In-app E2E (2026-12-14, production build, two browsers).**
+- Browser A onboarded account `CBUX3EKG…TYG5` with a recovery key and a 2-minute timelock. The seed was shown once and then removed from the vault after deployment.
+- Browser B had only a new vault, a fee key and the recovery seed. It added the account as watch-only.
+
+| Step | Tx | Result |
+| --- | --- | --- |
+| B: wrong seed | none | refused in the browser (fingerprint ≠ on-chain recovery key); nothing sent |
+| B: `begin_recovery` #1 (nonce 0) | [b96d4a93…](https://stellar.expert/explorer/testnet/tx/b96d4a932c300f42b013d520e6719bf692714456f0caeda594a1ecd07f7e914f) | `SUCCESS`; A's page shows "unlocks in …" |
+| A (owner, ML-DSA): `cancel_recovery` | [c946d5cf…](https://stellar.expert/explorer/testnet/tx/c946d5cf5d1a76992963b60473f17cb05ae691e0971b5bc53d74920a84faf0d2) | `SUCCESS`; pending cleared |
+| B: `begin_recovery` #2 (nonce 1, same new key) | [36cb77e1…](https://stellar.expert/explorer/testnet/tx/36cb77e1a252772e1bad5c30fe599ab71bf880af30df88d91a22d20d75f5eacd) | `SUCCESS`; "Finish" disabled until the timelock passed |
+| B: `finish_recovery` after 2 min | [55854e68…](https://stellar.expert/explorer/testnet/tx/55854e68b428cd643e3f4071f924cee456717baf5ba1ef96f64c32449686b66b) | `SUCCESS`; B's new key matches the on-chain key |
+| B: 2 XLM payment from Scan & send, signed by the recovered key | [357be4f5…](https://stellar.expert/explorer/testnet/tx/357be4f5accdec7a56e414c252f3cd7237447d12af1a09025d9ceccd281a6790) | `SUCCESS` |
+| A afterwards | none | "Does not match: this browser cannot sign for the account" |
+
+**Re-run on the current v5 build `1b4fa4c2…` (2026-12-15)**, account `CAWFD43L…T6MU`, same flow:
+- begin #1 [3ff25b86…](https://stellar.expert/explorer/testnet/tx/3ff25b8651a3d54c4ae31653be228d1feffa1147f4232c3fe5c7f98b5bd7da83)
+- owner cancel [8a2867a1…](https://stellar.expert/explorer/testnet/tx/8a2867a12bed3638680483483a3b072476852b60b57125f0b6b78b858e4d225f)
+- begin #2 [309c1617…](https://stellar.expert/explorer/testnet/tx/309c16174fcbcc285156469f019db49c5827efef0204ba716af7849e8ed46b7c)
+- finish [4946731a…](https://stellar.expert/explorer/testnet/tx/4946731acbc1b6e4c6936f0c8c1ae91c046f16e34ab6bd654d251f5f1aa1feee)
+- payment with the recovered key [689f700e…](https://stellar.expert/explorer/testnet/tx/689f700e379bf929984768e54d19c587f075800107dda06758654b5e18b9ead8)
+
+All of them `SUCCESS`. A previous attempt of this run had failed at the cancel step. The cause was the Testnet RPC answering `preflight queue full; retry later` (-32004), which the app then showed as "[object Object]". The app now retries temporary RPC errors with backoff and shows RPC errors as text.
+
+## Demo F: attacks on Testnet
+
+`scripts/demo-f.mjs` (2026-12-14) deploys a fresh code v5 account [CC2G4M37…](https://stellar.expert/explorer/testnet/contract/CC2G4M37RYZ6EAXBVWXZOWTOJRHVZCGJDVRLO342ZGOQBUAQHPKCOXD6). Its policy is 10 XLM per tx and 50 XLM per day, with a recovery key and a 120 s timelock.
+- All keys (owner, recovery and attacker ML-DSA keys, a Friendbot fee payer) exist only in memory for the run.
+- Each attack is first simulated (column "Preflight"). It is then **submitted anyway**, with the footprint of a matching valid simulation, so the network executes it and records the rejection.
+- Full JSON: [demo-f-results.json](demo-f-results.json).
+
+Setup: deploy [ef13d2e8…](https://stellar.expert/explorer/testnet/tx/ef13d2e80b91fc684703e7c49071bf63ae0b3f51bed74f515cb36cb38e166637), fund 30 XLM [3bf50871…](https://stellar.expert/explorer/testnet/tx/3bf50871e1bb6da27c8e5c48a5decf5828b4dd326df1e4289baf7235ea8032f8).
+
+**Baseline A0:** a valid ML-DSA transfer of 1 XLM [63525db5…](https://stellar.expert/explorer/testnet/tx/63525db592a6a6b293eea954b54f97b9b9b07751bfa0ca89273a34e882284729) succeeded (`SUCCESS`, 4624 B).
+
+| Case | Attack | Preflight | On-chain | Tx |
+| --- | --- | --- | --- | --- |
+| F1 | Valid ML-DSA signature from another (attacker) key over the right payload | `Auth/InvalidAction` | `FAILED` | [a2811c7a…](https://stellar.expert/explorer/testnet/tx/a2811c7a03b0bc12de65d8c6968e1047ff83f1890959130dbbc2b7401cf392af) |
+| F2 | Owner signature with one byte flipped | `Auth/InvalidAction` | `FAILED` | [26701f4f…](https://stellar.expert/explorer/testnet/tx/26701f4fa656e4f7b0e68a9ea3d4564b025d4fabd906305b2915047d90b84fe1) |
+| F3 | Owner signed 1 XLM; amount rewritten to 9 XLM in the call and the auth entry | `Auth/InvalidAction` | `FAILED` | [7ee6af48…](https://stellar.expert/explorer/testnet/tx/7ee6af48eee13992012d2e61fafd1fe5906c89276adba760f5b49c064a12cd51) |
+| F4 | Replay of A0’s already used signed authorization | `Auth/ExistingValue` | `FAILED` | [52f6e61b…](https://stellar.expert/explorer/testnet/tx/52f6e61b0a423a8fc5be7aefbdab5740033e4c08368afd7d46f82e29c0e9cc76) |
+| F5a | `set_policy` (limits raised) with only the classical fee-payer signature | passes (recording mode has no auth to check) | `FAILED` | [44f511e9…](https://stellar.expert/explorer/testnet/tx/44f511e9d0111bf1265deb554c110a74a45dfa861544e0ea0e1d733eeaba0523) |
+| F5b | `rotate_pq_key` to the attacker key, fee payer only | passes (recording mode has no auth to check) | `FAILED` | [e59fff7b…](https://stellar.expert/explorer/testnet/tx/e59fff7b781c608c7b56d9dc2f3661da08b8e978dde6f92972b7a1094e6762e4) |
+| F5c | `transfer` out of the account, fee payer only | passes (recording mode has no auth to check) | `FAILED` | [0f220252…](https://stellar.expert/explorer/testnet/tx/0f220252d290ee4d26b0a3d55b371332e8e7dc93eb7df04ef6931d7008cb35b2) |
+| F6 | Owner-signed `set_policy` with version 1 (not higher), unlimited limits | `#9` PolicyDowngrade | `FAILED`, `Error(Contract, #9)` PolicyDowngrade | [a4c09693…](https://stellar.expert/explorer/testnet/tx/a4c096935c10f7822cba780f29f27b4b779983d84e4084a942604478059888c4) |
+| F7 | Owner-signed 15 XLM, above the 10 XLM per-tx limit | `Auth/InvalidAction` | `FAILED`, `Error(Contract, #5)` ApprovalRequired | [5b0186cd…](https://stellar.expert/explorer/testnet/tx/5b0186cdf215505317fad3055c8cd0dc45824bb3ebb44313422d1855cd731b55) |
+| F8 | `begin_recovery` to the attacker key, signed by the attacker | `Crypto/InvalidInput` | `FAILED` | [4140ca33…](https://stellar.expert/explorer/testnet/tx/4140ca33c03097827193bed24aa84f5b6b4a688181e2dc0ee0ea16dce28f3692) |
+| F9 | `begin_recovery` signed by the account key under the auth context | `Crypto/InvalidInput` | `FAILED` | [0dd77998…](https://stellar.expert/explorer/testnet/tx/0dd77998baf54305b5533552e0efa75196ea78223c7322738d94253f56540f60) |
+| F10 | Old account key after a finished recovery | `Auth/InvalidAction` | `FAILED` | [2e8653e8…](https://stellar.expert/explorer/testnet/tx/2e8653e8e2bcece7a7f0806a3e4132435c9757f215de1e72b60cd963f3002438) |
+
+Recovery path on the same account:
+- `begin_recovery` signed with the real recovery key: [a95e0c6f…](https://stellar.expert/explorer/testnet/tx/a95e0c6fc0bf80bc8862b6e2acaa0d0a6a4b72fd0f4a1fcb6978b01940509a9b) `SUCCESS`.
+- `finish_recovery` right away was refused in preflight with `#27` RecoveryLocked. Submitted anyway: [e5351211…](https://stellar.expert/explorer/testnet/tx/e535121183e994f5d1b27a50e614fd04f3aec152d4782c7df5655e499fcd97e1) `FAILED`, `Error(Contract, #27)`.
+- After 130 s, `finish_recovery`: [99ca8048…](https://stellar.expert/explorer/testnet/tx/99ca8048d4c0cab8bbf39bf2ea63ea82e1b6ffd75fd52a6577c1b970073ace48) `SUCCESS`.
+- The new key pays 1 XLM: [d786670b…](https://stellar.expert/explorer/testnet/tx/d786670b38808d9b2ffa1d86cddf713265b3926678a2eccdf378955063b32c69) `SUCCESS`. The old key is refused (F10 above).
+
+Notes:
+- `Auth/InvalidAction` is the host reporting that the account’s `__check_auth` failed. In F1–F3 and F10 it is the ML-DSA verification that traps.
+- In F7, `__check_auth` returns `#5` ApprovalRequired; the on-chain diagnostic events show it.
+- `Crypto/InvalidInput` is `ml_dsa_65_verify` rejecting a recovery signature: from the wrong key (F8), or made under the account-auth context instead of `AegisQ/v1/recovery` (F9).
+- F5a–c pass simulation because recording mode does not check signatures. On-chain they fail: the account’s authorization is missing, and no classical signature can stand in for it.
+- No funds moved in any attack. Each failed attack cost the submitter about 0.001–0.002 XLM in fees.

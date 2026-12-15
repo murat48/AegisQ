@@ -1,0 +1,396 @@
+{
+  "network": "Test SDF Network ; September 2015",
+  "generatedAt": "2026-12-14T20:38:16.788Z",
+  "wasmHash": "5c589910a0ba204fc8b54f26523c35c503fd3030c265d68e5bb3534b5f2556f2",
+  "attacks": [
+    {
+      "name": "F1",
+      "description": "ML-DSA signature from a different key (attacker), correct payload",
+      "preflight": {
+        "simulationRejected": true,
+        "error": {
+          "host": "Auth/InvalidAction"
+        }
+      },
+      "tx": {
+        "hash": "a2811c7a03b0bc12de65d8c6968e1047ff83f1890959130dbbc2b7401cf392af",
+        "envelopeBytes": 4624,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/a2811c7a03b0bc12de65d8c6968e1047ff83f1890959130dbbc2b7401cf392af",
+        "status": "FAILED",
+        "ledger": 6251415,
+        "feeChargedStroops": "21545",
+        "decodedError": null
+      }
+    },
+    {
+      "name": "F2",
+      "description": "valid owner signature with one byte flipped",
+      "preflight": {
+        "simulationRejected": true,
+        "error": {
+          "host": "Auth/InvalidAction"
+        }
+      },
+      "tx": {
+        "hash": "26701f4fa656e4f7b0e68a9ea3d4564b025d4fabd906305b2915047d90b84fe1",
+        "envelopeBytes": 4624,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/26701f4fa656e4f7b0e68a9ea3d4564b025d4fabd906305b2915047d90b84fe1",
+        "status": "FAILED",
+        "ledger": 6251416,
+        "feeChargedStroops": "21545",
+        "decodedError": null
+      }
+    },
+    {
+      "name": "F3",
+      "description": "owner signed 1 XLM; amount rewritten to 9 XLM in the call and the auth entry",
+      "preflight": {
+        "simulationRejected": true,
+        "error": {
+          "host": "Auth/InvalidAction"
+        }
+      },
+      "tx": {
+        "hash": "7ee6af48eee13992012d2e61fafd1fe5906c89276adba760f5b49c064a12cd51",
+        "envelopeBytes": 4624,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/7ee6af48eee13992012d2e61fafd1fe5906c89276adba760f5b49c064a12cd51",
+        "status": "FAILED",
+        "ledger": 6251417,
+        "feeChargedStroops": "21545",
+        "decodedError": null
+      }
+    },
+    {
+      "name": "F4",
+      "description": "replay of the baseline (A0) signed authorization entry",
+      "preflight": {
+        "simulationRejected": true,
+        "error": {
+          "host": "Auth/ExistingValue"
+        }
+      },
+      "tx": {
+        "hash": "52f6e61b0a423a8fc5be7aefbdab5740033e4c08368afd7d46f82e29c0e9cc76",
+        "envelopeBytes": 4624,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/52f6e61b0a423a8fc5be7aefbdab5740033e4c08368afd7d46f82e29c0e9cc76",
+        "status": "FAILED",
+        "ledger": 6251418,
+        "feeChargedStroops": "21537",
+        "decodedError": null
+      }
+    },
+    {
+      "name": "F5a",
+      "description": "set_policy (limits raised) with only the classical fee-payer signature",
+      "preflight": {
+        "simulationRejected": false
+      },
+      "tx": {
+        "hash": "44f511e9d0111bf1265deb554c110a74a45dfa861544e0ea0e1d733eeaba0523",
+        "envelopeBytes": 696,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/44f511e9d0111bf1265deb554c110a74a45dfa861544e0ea0e1d733eeaba0523",
+        "status": "FAILED",
+        "ledger": 6251419,
+        "feeChargedStroops": "11418",
+        "decodedError": null
+      }
+    },
+    {
+      "name": "F5b",
+      "description": "rotate_pq_key to the attacker key with only the classical fee-payer signature",
+      "preflight": {
+        "simulationRejected": false
+      },
+      "tx": {
+        "hash": "e59fff7b781c608c7b56d9dc2f3661da08b8e978dde6f92972b7a1094e6762e4",
+        "envelopeBytes": 2368,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/e59fff7b781c608c7b56d9dc2f3661da08b8e978dde6f92972b7a1094e6762e4",
+        "status": "FAILED",
+        "ledger": 6251420,
+        "feeChargedStroops": "15117",
+        "decodedError": null
+      }
+    },
+    {
+      "name": "F5c",
+      "description": "token transfer out of the account with only the classical fee-payer signature",
+      "preflight": {
+        "simulationRejected": false
+      },
+      "tx": {
+        "hash": "0f220252d290ee4d26b0a3d55b371332e8e7dc93eb7df04ef6931d7008cb35b2",
+        "envelopeBytes": 1032,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/0f220252d290ee4d26b0a3d55b371332e8e7dc93eb7df04ef6931d7008cb35b2",
+        "status": "FAILED",
+        "ledger": 6251421,
+        "feeChargedStroops": "13716",
+        "decodedError": null
+      }
+    },
+    {
+      "name": "F6",
+      "description": "owner-signed set_policy with version 1 (not higher) and unlimited limits",
+      "preflight": {
+        "simulationRejected": true,
+        "error": {
+          "code": 9,
+          "name": "PolicyDowngrade"
+        }
+      },
+      "tx": {
+        "hash": "a4c096935c10f7822cba780f29f27b4b779983d84e4084a942604478059888c4",
+        "envelopeBytes": 4480,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/a4c096935c10f7822cba780f29f27b4b779983d84e4084a942604478059888c4",
+        "status": "FAILED",
+        "ledger": 6251422,
+        "feeChargedStroops": "19667",
+        "decodedError": {
+          "code": 9,
+          "name": "PolicyDowngrade"
+        }
+      }
+    },
+    {
+      "name": "F7",
+      "description": "valid owner signature, 15 XLM above the 10 XLM per-transaction limit",
+      "preflight": {
+        "simulationRejected": true,
+        "error": {
+          "host": "Auth/InvalidAction"
+        }
+      },
+      "tx": {
+        "hash": "5b0186cdf215505317fad3055c8cd0dc45824bb3ebb44313422d1855cd731b55",
+        "envelopeBytes": 4624,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/5b0186cdf215505317fad3055c8cd0dc45824bb3ebb44313422d1855cd731b55",
+        "status": "FAILED",
+        "ledger": 6251423,
+        "feeChargedStroops": "21545",
+        "decodedError": {
+          "code": 5,
+          "name": "ApprovalRequired"
+        }
+      }
+    },
+    {
+      "name": "F8",
+      "description": "begin_recovery to the attacker key, signed by the attacker (not the recovery key)",
+      "preflight": {
+        "simulationRejected": true,
+        "error": {
+          "host": "Crypto/InvalidInput"
+        }
+      },
+      "tx": {
+        "hash": "4140ca33c03097827193bed24aa84f5b6b4a688181e2dc0ee0ea16dce28f3692",
+        "envelopeBytes": 5632,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/4140ca33c03097827193bed24aa84f5b6b4a688181e2dc0ee0ea16dce28f3692",
+        "status": "FAILED",
+        "ledger": 6251424,
+        "feeChargedStroops": "21554",
+        "decodedError": null
+      }
+    },
+    {
+      "name": "F9",
+      "description": "begin_recovery signed by the account key under the auth context",
+      "preflight": {
+        "simulationRejected": true,
+        "error": {
+          "host": "Crypto/InvalidInput"
+        }
+      },
+      "tx": {
+        "hash": "0dd77998baf54305b5533552e0efa75196ea78223c7322738d94253f56540f60",
+        "envelopeBytes": 5632,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/0dd77998baf54305b5533552e0efa75196ea78223c7322738d94253f56540f60",
+        "status": "FAILED",
+        "ledger": 6251425,
+        "feeChargedStroops": "21554",
+        "decodedError": null
+      }
+    },
+    {
+      "name": "F10",
+      "description": "old account key after a finished recovery",
+      "preflight": {
+        "simulationRejected": true,
+        "error": {
+          "host": "Auth/InvalidAction"
+        }
+      },
+      "tx": {
+        "hash": "2e8653e8e2bcece7a7f0806a3e4132435c9757f215de1e72b60cd963f3002438",
+        "envelopeBytes": 4624,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/2e8653e8e2bcece7a7f0806a3e4132435c9757f215de1e72b60cd963f3002438",
+        "status": "FAILED",
+        "ledger": 6251455,
+        "feeChargedStroops": "21548",
+        "decodedError": null
+      }
+    }
+  ],
+  "account": "CC2G4M37RYZ6EAXBVWXZOWTOJRHVZCGJDVRLO342ZGOQBUAQHPKCOXD6",
+  "deploy": {
+    "hash": "ef13d2e80b91fc684703e7c49071bf63ae0b3f51bed74f515cb36cb38e166637",
+    "envelopeBytes": 9240,
+    "explorer": "https://stellar.expert/explorer/testnet/tx/ef13d2e80b91fc684703e7c49071bf63ae0b3f51bed74f515cb36cb38e166637",
+    "status": "SUCCESS",
+    "ledger": 6251411,
+    "feeChargedStroops": "1443602",
+    "decodedError": null
+  },
+  "fund": {
+    "hash": "3bf50871e1bb6da27c8e5c48a5decf5828b4dd326df1e4289baf7235ea8032f8",
+    "envelopeBytes": 732,
+    "explorer": "https://stellar.expert/explorer/testnet/tx/3bf50871e1bb6da27c8e5c48a5decf5828b4dd326df1e4289baf7235ea8032f8",
+    "status": "SUCCESS",
+    "ledger": 6251412,
+    "feeChargedStroops": "301389",
+    "decodedError": null
+  },
+  "baseline": {
+    "name": "A0",
+    "description": "valid ML-DSA transfer of 1 XLM",
+    "tx": {
+      "hash": "63525db592a6a6b293eea954b54f97b9b9b07751bfa0ca89273a34e882284729",
+      "envelopeBytes": 4624,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/63525db592a6a6b293eea954b54f97b9b9b07751bfa0ca89273a34e882284729",
+      "status": "SUCCESS",
+      "ledger": 6251414,
+      "feeChargedStroops": "28109",
+      "decodedError": null
+    }
+  },
+  "recovery": {
+    "delaySeconds": 120,
+    "begin": {
+      "hash": "a95e0c6fc0bf80bc8862b6e2acaa0d0a6a4b72fd0f4a1fcb6978b01940509a9b",
+      "envelopeBytes": 5632,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/a95e0c6fc0bf80bc8862b6e2acaa0d0a6a4b72fd0f4a1fcb6978b01940509a9b",
+      "status": "SUCCESS",
+      "ledger": 6251426,
+      "feeChargedStroops": "680804",
+      "decodedError": null
+    },
+    "earlyFinish": {
+      "preflight": {
+        "simulationRejected": true,
+        "error": {
+          "code": 27,
+          "name": "RecoveryLocked"
+        }
+      },
+      "tx": {
+        "hash": "e535121183e994f5d1b27a50e614fd04f3aec152d4782c7df5655e499fcd97e1",
+        "envelopeBytes": 352,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/e535121183e994f5d1b27a50e614fd04f3aec152d4782c7df5655e499fcd97e1",
+        "status": "FAILED",
+        "ledger": 6251427,
+        "feeChargedStroops": "10045",
+        "decodedError": {
+          "code": 27,
+          "name": "RecoveryLocked"
+        }
+      }
+    },
+    "finish": {
+      "hash": "99ca8048d4c0cab8bbf39bf2ea63ea82e1b6ffd75fd52a6577c1b970073ace48",
+      "envelopeBytes": 352,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/99ca8048d4c0cab8bbf39bf2ea63ea82e1b6ffd75fd52a6577c1b970073ace48",
+      "status": "SUCCESS",
+      "ledger": 6251454,
+      "feeChargedStroops": "5282",
+      "decodedError": null
+    },
+    "newKeyPayment": {
+      "hash": "d786670b38808d9b2ffa1d86cddf713265b3926678a2eccdf378955063b32c69",
+      "envelopeBytes": 4624,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d786670b38808d9b2ffa1d86cddf713265b3926678a2eccdf378955063b32c69",
+      "status": "SUCCESS",
+      "ledger": 6251456,
+      "feeChargedStroops": "20025",
+      "decodedError": null
+    }
+  },
+  "summary": [
+    {
+      "name": "F1",
+      "status": "FAILED",
+      "error": null,
+      "hash": "a2811c7a03b0bc12de65d8c6968e1047ff83f1890959130dbbc2b7401cf392af"
+    },
+    {
+      "name": "F2",
+      "status": "FAILED",
+      "error": null,
+      "hash": "26701f4fa656e4f7b0e68a9ea3d4564b025d4fabd906305b2915047d90b84fe1"
+    },
+    {
+      "name": "F3",
+      "status": "FAILED",
+      "error": null,
+      "hash": "7ee6af48eee13992012d2e61fafd1fe5906c89276adba760f5b49c064a12cd51"
+    },
+    {
+      "name": "F4",
+      "status": "FAILED",
+      "error": null,
+      "hash": "52f6e61b0a423a8fc5be7aefbdab5740033e4c08368afd7d46f82e29c0e9cc76"
+    },
+    {
+      "name": "F5a",
+      "status": "FAILED",
+      "error": null,
+      "hash": "44f511e9d0111bf1265deb554c110a74a45dfa861544e0ea0e1d733eeaba0523"
+    },
+    {
+      "name": "F5b",
+      "status": "FAILED",
+      "error": null,
+      "hash": "e59fff7b781c608c7b56d9dc2f3661da08b8e978dde6f92972b7a1094e6762e4"
+    },
+    {
+      "name": "F5c",
+      "status": "FAILED",
+      "error": null,
+      "hash": "0f220252d290ee4d26b0a3d55b371332e8e7dc93eb7df04ef6931d7008cb35b2"
+    },
+    {
+      "name": "F6",
+      "status": "FAILED",
+      "error": {
+        "code": 9,
+        "name": "PolicyDowngrade"
+      },
+      "hash": "a4c096935c10f7822cba780f29f27b4b779983d84e4084a942604478059888c4"
+    },
+    {
+      "name": "F7",
+      "status": "FAILED",
+      "error": {
+        "code": 5,
+        "name": "ApprovalRequired"
+      },
+      "hash": "5b0186cdf215505317fad3055c8cd0dc45824bb3ebb44313422d1855cd731b55"
+    },
+    {
+      "name": "F8",
+      "status": "FAILED",
+      "error": null,
+      "hash": "4140ca33c03097827193bed24aa84f5b6b4a688181e2dc0ee0ea16dce28f3692"
+    },
+    {
+      "name": "F9",
+      "status": "FAILED",
+      "error": null,
+      "hash": "0dd77998baf54305b5533552e0efa75196ea78223c7322738d94253f56540f60"
+    },
+    {
+      "name": "F10",
+      "status": "FAILED",
+      "error": null,
+      "hash": "2e8653e8e2bcece7a7f0806a3e4132435c9757f215de1e72b60cd963f3002438"
+    }
+  ]
+}
