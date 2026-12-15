@@ -109,7 +109,7 @@ DEPLOYER_SECRET=$(stellar keys show aegisq-deployer) node scripts/demo-ab.mjs > 
 - In these runs (code v1) the per-tx limit was in XLM base units only. The Reflector USD limit (code v4) is measured in the "Demo D" section below.
 - These runs used account code v1, which has no approval manager, so `ApprovalRequired` was a hard reject. Code v2 with the approval manager was uploaded later (wasm `148e38a82bc5f40ddc73e052d36b5792dcf2710206501164469f638477a882fb`, tx [a61628a2…](https://stellar.expert/explorer/testnet/tx/a61628a2ccdb46e91bed23fd249ffa31be254810ad0c26b6a933223717855eb2)). It is exercised by the web E2E suite; see STATUS.md.
 - Hybrid mode (passkey AND ML-DSA) is measured in the next section (account code v3, web E2E run). Trustless Work escrow, Cavos and the ZK private approver have their own sections below.
-- Demo F bypass cases (invalid signature, replay, downgrade and others) are covered by unit tests only and have not been run on Testnet yet.
+- Demo F bypass cases (invalid signature, replay, downgrade and others) were run on Testnet later; see [Demo F](#demo-f-attacks-on-testnet).
 
 ## Hybrid mode (account code v3): passkey AND ML-DSA
 
@@ -160,7 +160,7 @@ Valuation fails closed: when it cannot price a payment, the direct transfer is r
 
 **Code v4:** wasm `1ad7c2ed74de08669e55e8a96bc16a34c4b83c272ad7c9fe9ba88f0ddeb8d921` (28,451 B), upload tx [f94f1d7f…](https://stellar.expert/explorer/testnet/tx/f94f1d7fca12509bc88cce44f7931824a8c8cbfac4b01723380532e944e80cbf).
 
-**Run:** `web/e2e/journeys.spec.ts`, "Demo D", 2026-12-12, on account `CDOEL4JIZ3GX4TEX7WH5RTONYG2VTOQMXWXWE7DTCMBSBWL3VWHWLEBA` ([contract](https://stellar.expert/explorer/testnet/contract/CDOEL4JIZ3GX4TEX7WH5RTONYG2VTOQMXWXWE7DTCMBSBWL3VWHWLEBA)). The threshold was **$1**, not the README's $500, to keep the Friendbot-funded account small; the code path is the same.
+**Run:** `web/e2e/journeys.spec.ts`, "Demo D", 2026-12-12, on account `CDOEL4JIZ3GX4TEX7WH5RTONYG2VTOQMXWXWE7DTCMBSBWL3VWHWLEBA` ([contract](https://stellar.expert/explorer/testnet/contract/CDOEL4JIZ3GX4TEX7WH5RTONYG2VTOQMXWXWE7DTCMBSBWL3VWHWLEBA)). The threshold was **$1**, not the brief's $500 (docs/BRIEF.md), to keep the Friendbot-funded account small; the code path is the same.
 
 | Step | Result | Tx |
 | --- | --- | --- |

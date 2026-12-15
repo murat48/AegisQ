@@ -1,248 +1,150 @@
-# AegisQ — Quantum-Ready Transaction Firewall for Stellar
+# AegisQ — a quantum-ready transaction firewall for Stellar
 
-> Protect Before You Sign.
+**AegisQ is a Soroban smart account that a classical key cannot drain.** It is a custom account whose only spending authority is an **ML-DSA-65** (FIPS 204) key. The key is verified on-chain with the native host function that Stellar **Protocol 30** introduced (CAP-0087). Every payment then passes an on-chain firewall:
+- a scam registry;
+- per-transaction, daily and USD (Reflector) limits;
+- k-of-N approvals, which can be anonymous with ZK proofs.
 
-**Hackathon track:** Open / Builder Tools  
-**Target network:** Stellar Testnet, Protocol 30 or later (verify availability)  
-**Status:** Implementation specification — not a claim of completed integrations or audited security.
+A post-quantum recovery key protects against losing the account key.
 
-## 1. Development instruction
+> **Stellar Testnet only.** Nothing is deployed to Mainnet. The contracts are **not audited**. See the [threat model](docs/THREAT_MODEL.md) for what is and isn't protected.
 
-Build a working, hackathon-ready AegisQ application: a no-code, programmable transaction security layer for individuals, families, businesses, DAOs and autonomous agents. Combine fraud screening, enforceable financial policies, private authorization and native post-quantum signature verification. Do not build another generic wallet or multisig dashboard.
+![Dashboard](docs/screenshots/app-dashboard.png)
 
-Act as a senior Stellar/Soroban engineer. First inspect the repository and current official documentation, record integration compatibility, and then implement the smallest end-to-end protected transaction. Preserve existing working code if present. Do not invent SDK methods, endpoints, contract addresses, network capabilities or test results. Record blockers and distinguish actual integrations from fixtures. Prioritize a functional Testnet demonstration over enterprise breadth.
+## Why
 
-## 2. Required ecosystem integrations
+Stellar accounts are secured by Ed25519 keys. A large enough quantum computer would break Ed25519. Separately, a valid signature from a phished user still sends money to a scammer.
 
-| Tool | Responsibility |
-| --- | --- |
-| Cavos | Embedded self-custodial wallets, social onboarding, external participants and gas sponsorship where supported |
-| Stellar Smart Account Kit | Primary protected smart account architecture, custom signers and authorization policies |
-| Passkey Kit / WebAuthn | Passkey onboarding and manager approvals, using the compatible smart account implementation rather than deploying redundant wallets |
-| Stellar Wallets Kit | Optional external wallet connectivity (Freighter, etc.); not the policy enforcement layer |
-| Reflector | Fresh on-chain asset prices for USD-denominated transaction limits |
-| Trustless Work | Conditional settlement, escrow approvals, cancellation/refunds where supported |
-| ZK on Soroban | Private role membership and authorization eligibility proofs |
-| Protocol 30 / ML-DSA | Mandatory native post-quantum authorization for Quantum and Hybrid protected accounts |
-| StellarExpert | Off-chain reputation intelligence and malicious-account screening |
+AegisQ addresses both:
 
-### Reference entry points
+1. **Post-quantum authorization.** Funds move only with an ML-DSA-65 signature. No classical signer exists that could take over: no admin key and no upgrade path.
+2. **A signature is necessary but not sufficient.** After the signature verifies, `__check_auth` enforces policy:
+   - only allow-listed token transfers;
+   - no recipient with a live HIGH/CRITICAL attestation;
+   - per-transaction, daily and USD limits;
+   - above the per-transaction limit, approvals of the exact intent hash.
 
-- Cavos: https://docs.cavos.xyz/
-- Smart Account Kit: https://github.com/stellar/smart-account-kit
-- Passkey Kit: https://github.com/stellar/passkey-kit
-- Stellar Wallets Kit: https://github.com/Creit-Tech/Stellar-Wallets-Kit
-- OpenZeppelin Stellar contracts: https://docs.openzeppelin.com/stellar-contracts/
-- Stellar protocol proposals: https://github.com/stellar/stellar-protocol
-- CAP-0087: https://github.com/stellar/stellar-protocol/blob/master/core/cap-0087.md
-- Reflector: https://reflector.network/
-- Trustless Work: https://docs.trustlesswork.com/
-- StellarExpert Public Directory: https://github.com/stellar-expert/public-directory
+## What is built and verified on Testnet
 
-Treat these as starting points; verify current URLs, package versions, supported networks, SDK APIs and deployment addresses before implementation. Smart Account Kit ML-DSA support must be investigated rather than assumed.
+| Feature | How it works | Evidence |
+| --- | --- | --- |
+| **ML-DSA-65 account** | `__check_auth` calls `env.crypto().ml_dsa_65_verify` over `"AEGISQ-AUTH-V1" ‖ account ‖ Soroban payload`; signatures are made in the browser (`@noble/post-quantum`) | Demo A [6064d943…](https://stellar.expert/explorer/testnet/tx/6064d943f0ca23e08eddf6a15b4cd063aaaa711e9ad2b28fadf954afd488d5c8): 4.6 KB tx, 4.1M instructions (1% of limit), fee 0.0027 XLM |
+| **Scam firewall** | On-chain security registry, checked inside `__check_auth`; a valid signature cannot override it | Demo B [dc0651dd…](https://stellar.expert/explorer/testnet/tx/dc0651dddcbd80245efdf46210fd4853846a5478616ab2fc977d75318f2b588b): rejected on-chain, `RecipientBlocked (#4)` |
+| **Approval manager** | Above `max_per_tx`: request (ML-DSA), then distinct approvers sign the intent hash, then execute (ML-DSA) | Web E2E; see [STATUS](docs/STATUS.md) |
+| **Hybrid mode** | Passkey (WebAuthn P-256) **AND** ML-DSA over the same payload; the passkey never replaces ML-DSA | [d18767a0…](https://stellar.expert/explorer/testnet/tx/d18767a08549b4ce03b80e27b7c7acddb36a9121aa8911ed4d9d27eed3c1d15b) |
+| **Reflector USD limit** | `__check_auth` reads the live Reflector price; above the USD threshold, approval is required. A missing or stale price fails closed | Demo D [641cd6ba…](https://stellar.expert/explorer/testnet/tx/641cd6ba996d85c7573b42c3b09567a21ec7dbddf3a55e7c1c22b641bab7470a) |
+| **Recovery key** (v5) | Offline ML-DSA recovery key and an owner-chosen timelock; the current key can cancel during it | Two-browser E2E: begin, owner cancel, begin, finish, pay with the recovered key ([results](docs/testnet-results.md#recovery-key-account-code-v5)) |
+| **ZK private approvals** | Groth16/BN254 role gate: k of N members approve anonymously (Poseidon Merkle membership, a nullifier per intent). Each proof is sent from a one-time account | 2-of-3 E2E; nullifier reuse refused ([results](docs/testnet-results.md#zk-private-approver-role-gate)) |
+| **Trustless Work escrow** | USDC escrows funded by ML-DSA under policy; every API-built tx is decoded and checked before signing | Release, over-limit refusal and dispute→refund ([results](docs/testnet-results.md#trustless-work-escrow-protected-payments)) |
+| **Wallets** | Stellar Wallets Kit and Cavos as session/fee payers (they cannot move protected funds); USDC trustline and XLM→USDC swap | Web E2E and a manual Cavos run |
+| **Attack suite (Demo F)** | 12 attacks submitted on-chain with forced footprints: wrong key, tampered signature, modified intent, replay, classical-only calls, policy downgrade, over-limit, forged recovery | **All 12 failed on-chain**, no funds moved ([table](docs/testnet-results.md#demo-f-attacks-on-testnet)) |
 
-## 3. Architecture
+### The quantum boundary
+
+> No funds leave the account, and no key, policy, passkey or recovery setting changes, without an ML-DSA-65 authorization.
+
+Classical parts (guardian, approvers, fee payer, passkey, ZK proofs, oracle, registry) can only **add** requirements or **deny** actions. They can never authorize spending on their own. A unit test grants every classical party auth and calls each privileged entry point; every call fails and the state is unchanged. Details: [THREAT_MODEL.md](docs/THREAT_MODEL.md).
+
+## Architecture
 
 ```mermaid
-flowchart TD
-    U[User / employee / approver] --> C[Cavos / external wallet]
-    U --> P[Passkey / ML-DSA client signer]
-    C --> UI[AegisQ UI and SDK]
-    P --> UI
-    UI --> R[Off-chain risk scanner]
-    SE[StellarExpert and ledger history] --> R
-    R --> SR[On-chain security registry]
-    UI --> A[Protected Soroban smart account or vault]
-    A --> PE[Enforceable policy engine]
-    PE --> SR
-    PE --> O[Reflector oracle]
-    A --> PQ[Native ML-DSA verifier]
-    A --> Z[ZK verifier]
-    PE --> AP[Approval manager]
-    AP --> A
-    A --> T[Allowed transfer]
-    A --> E[Trustless Work escrow]
+flowchart LR
+  U[Browser: vault with ML-DSA key, snarkjs prover] -->|signed auth entry + fee-payer envelope| RPC[Stellar RPC]
+  RPC --> PA[Protected account<br/>__check_auth]
+  PA -->|ml_dsa_65_verify| H[Protocol 30 host]
+  PA -->|get recipient| REG[Security registry]
+  PA -->|lastprice| REF[Reflector feed]
+  PA -->|transfer| SAC[XLM / USDC SAC]
+  G[Role gate<br/>Groth16 BN254] -->|approve intent| PA
+  U -->|proof from a one-time account| G
+  TW[Trustless Work API] -.->|unsigned tx, decoded and checked| U
 ```
 
-The account/vault is the enforcement boundary. The frontend, backend and risk scanner are not trusted to enforce spending restrictions. Cavos G-address balances and arbitrary external wallets are not automatically protected. Funds must be held by, or subject to the authorization of, the protected account. Prefer Smart Account Kit extension mechanisms; use a minimal custom Soroban account or vault if the supported extension cannot enforce the required invariant.
-
-## 4. Quantum-safe account — mandatory Protocol 30 feature
-
-Implement an actual Soroban smart account that verifies ML-DSA signatures through native Protocol 30 host functions. This is a central hackathon feature, not a roadmap item.
-
-- Verify Protocol 30/CAP-0087 availability on the target network and the corresponding Soroban SDK interfaces.
-- Support the native ML-DSA variants (44, 65, 87) where available; start with ML-DSA-65, switching to 44 only if measured resource constraints justify it.
-- Use a maintained FIPS 204-compatible off-chain signing implementation. Verify interoperability with native Soroban verification, including message encoding and key/signature lengths.
-- Use the official Soroban authorization payload and invocation context. Bind any additional intent to account, network, asset, recipient, amount, policy version, nonce and expiration with canonical encoding and domain separation.
-- Integrate a custom signer/verifier adapter if Smart Account Kit does not provide native ML-DSA integration. Do not implement verification in WASM when a suitable native host function exists.
-- Keep private keys client-side. Use encrypted local storage or another documented secure key-management design; do not claim WebAuthn authenticators natively hold ML-DSA keys. Document backup and recovery limitations.
-- Measure signature size, transaction size, fees, resource budget and signing/verification latency. Check that combined signatures and proofs fit network limits; split authorization into intent-bound steps if necessary.
-
-### Security modes
-
-| Mode | Required authorization |
+| Component | Path |
 | --- | --- |
-| Standard | Passkey plus enforced policies |
-| Quantum | ML-DSA plus enforced policies |
-| Hybrid | ML-DSA AND passkey over the same intent |
-| Enterprise template | Quantum or Hybrid plus manager approvals and optional private role proof |
+| Protected account (v5) | [contracts/protected-account](contracts/protected-account) |
+| Security registry | [contracts/security-registry](contracts/security-registry) |
+| ZK role gate | [contracts/role-gate](contracts/role-gate) |
+| Circuit and setup | [zk/](zk) ([ceremony transcript](zk/ceremony/transcript.json)) |
+| Web app (Next.js) | [web/](web) |
+| Testnet scripts (Demo A/B, Demo F) | [scripts/](scripts) |
 
-Quantum/Hybrid modes must not permit classical-only authorization, signer replacement, upgrades, recovery, administrative actions or policy changes that silently bypass mandatory ML-DSA. Emergency freezing can have a separately scoped authority that cannot spend or unfreeze funds. Any recovery capable of moving funds must preserve the documented post-quantum security invariant.
+## Testnet deployment
 
-**Security scope:** ML-DSA protects the specified account authorization path, not the entire Stellar network. Native transaction envelopes, passkeys, external APIs and classical ZK systems may retain classical cryptographic dependencies. Do not claim full end-to-end quantum resistance.
-
-## 5. ZK private authorization
-
-ML-DSA is a signature scheme, not a zero-knowledge proof system. Use ZK as a separate privacy layer.
-
-Implement one real private membership/role authorization proof verified on Soroban. For example, an employee proves membership in an approved spending group and that the requested amount satisfies a committed private limit, without publishing their full role or limit.
-
-- Bind the proof to an authenticated membership/policy commitment, account, network, immutable transaction intent, asset, recipient, amount, policy version, nonce and expiry.
-- Use a trusted organization administrator to issue or register membership commitments. Do not accept self-asserted credentials.
-- Validate public inputs, freshness, revocation/version changes and replay prevention.
-- Select a currently supported proof system and compatible circuit tooling after checking verifier cost and compatibility. Noir/Groth16 or another classical proof system is acceptable for the MVP if implemented correctly and its limitations are disclosed.
-- Groth16 and other pairing-based proof systems are not post-quantum secure. A proof must never substitute for required ML-DSA authorization. Do not claim that mandatory ML-DSA makes a classical proof sound against quantum adversaries.
-- Hash-based proof systems may be evaluated later; do not promise a post-quantum ZK verifier without evidence.
-- ZK does not hide public Stellar transfer amounts or addresses. Avoid overstating anonymity or unlinkability.
-
-## 6. Anti-scam and spam protection
-
-Implement a deterministic and explainable risk scanner. Query the verified StellarExpert API schema for available reputation labels; combine with address history and transaction simulation where supported.
-
-### Required checks
-
-- Known malicious recipient or contract from authenticated intelligence.
-- Address poisoning: compare full destination against trusted recipients and detect suspicious prefix/suffix similarity. Similarity is a warning, not proof of fraud.
-- First-time recipients and trusted address book.
-- Dust/spam incoming transfers, suspicious memos, repeated small transfers and untrusted assets. Let users reveal filtered items; never modify ledger history or automatically destroy assets.
-- Unknown contracts, unexpected token movements and suspicious authorization requests from simulation where available. Do not claim to detect every malicious contract.
-
-Return risk classification (LOW, MEDIUM, HIGH, CRITICAL, UNKNOWN), triggered rules, evidence source, timestamp, expiry and recommended action. Optional numerical scores are heuristics, not probabilities of fraud.
-
-### On-chain security registry
-
-Publish authenticated risk attestations via an off-chain service; Soroban cannot call external HTTP APIs directly. Store subject, flags, classification, evidence hash, source, issue/expiry times and version. Restrict publisher permissions and support revocation and updates. Document trusted publishers and false-positive handling. Unknown or stale data must not silently count as verified safe. Community reports require review before becoming blocking attestations.
-
-The MVP may use clearly labeled deterministic fixtures for repeatable attack demonstrations if real malicious Testnet accounts are unavailable; still demonstrate a real intelligence retrieval integration and on-chain enforcement. Never falsely label an innocent real account as malicious.
-
-## 7. No-code policy builder
-
-Use a bounded, versioned structured schema, not arbitrary executable code. Support AND/OR conditions, deterministic evaluation and explicit conflict resolution. Blocking rules take precedence; required authorizations accumulate rather than cancel one another.
-
-### Conditions
-
-- USD transaction value and daily cumulative spending.
-- Asset and recipient allowlists/denylists.
-- New recipient or suspicious recipient.
-- Risk classification and attestation freshness.
-- Contract allowlist and supported operation type.
-- Role eligibility and policy validity.
-- Oracle freshness.
-
-### Actions
-
-- Allow or block.
-- Require additional or multiple distinct approvers.
-- Require passkey, ML-DSA, Hybrid authorization or ZK proof.
-- Apply an enforceable time delay.
-- Route eligible payments to an approved escrow flow.
-
-```text
-IF recipient.risk == CRITICAL THEN BLOCK
-IF recipient.is_new AND amount_usd > 500 THEN REQUIRE_MANAGER_APPROVAL
-IF amount_usd > 5000 THEN REQUIRE_ML_DSA AND REQUIRE_TWO_APPROVALS
-IF private_role_required THEN REQUIRE_ZK_PROOF
-```
-
-Provide reusable Personal, Family, Business, DAO and AI Agent templates, but implement only Personal and Business as complete MVP flows. The other templates reuse the same engine. Restrict unsupported operations and prevent generic invocation or administrative paths from bypassing the policy. A frontend warning alone is not an enforceable policy.
-
-## 8. Reflector and dynamic financial limits
-
-Use real supported Reflector feeds for USD valuation of assets. Validate asset mapping, units, decimals, price freshness, integer arithmetic and missing prices. For security-critical valuation, fail closed or require explicitly authorized review if no valid price exists. Recheck current prices and cumulative limits at execution; reserve or atomically account for pending spends to prevent concurrent limit bypass. Do not hardcode USDC as always worth exactly one dollar unless the policy explicitly defines that assumption.
-
-## 9. Trustless Work protected payments
-
-Integrate one working conditional payment flow for medium-risk or approval-required transactions. Verify escrow roles, supported assets, smart account compatibility, API credentials, release/refund/dispute permissions and actual authorization model. Do not assume arbitrary release conditions or time delays are supported natively.
-
-High/critical-risk payments must not automatically move funds to escrow. Funding and release must follow a documented authorized state transition. If escrow custody leaves the protected account boundary, clearly explain which subsequent actions are controlled by Trustless Work and which AegisQ guarantees no longer apply. If necessary, use a supported adapter; never simulate a successful integration and present it as real.
-
-## 10. Transaction lifecycle and contracts
-
-Logical modules (consolidate contracts where appropriate): protected account/vault, policy engine, security registry, approval manager, native ML-DSA signer/verifier, ZK verifier and escrow adapter.
-
-```text
-CREATED -> ANALYZED -> POLICY_CHECKED
-  -> BLOCKED | APPROVAL_REQUIRED | PROOF_REQUIRED | TIME_LOCKED
-  -> READY_TO_EXECUTE -> EXECUTED | ESCROW_FUNDED
-  -> RELEASED | REFUNDED | DISPUTED (where applicable)
-  -> CANCELLED | EXPIRED | FAILED (where applicable)
-```
-
-Use an immutable intent identifier binding network, account, recipient, asset, amount, relevant invocation arguments, policy version, nonce and expiry. Track distinct approvers. Changes invalidate prior approvals and proofs. Re-evaluate security conditions immediately before execution. Prevent double execution, replays, cross-network substitution, unauthorized upgrades, policy downgrades and direct token-contract bypass. Audit every asset-moving path, including account management, contract calls and escrow funding.
-
-## 11. Application and SDK
-
-Use Next.js App Router, React, TypeScript, Tailwind CSS, shadcn/ui or equivalent, Rust/Soroban SDK and compatible Stellar SDKs. Use a minimal TypeScript backend for intelligence retrieval, indexing, notifications and noncritical metadata. Add PostgreSQL only if necessary. Keep authorization-critical state on-chain and privileged credentials server-side.
-
-Required UI:
-
-- Dashboard: protected balance, active security mode, pending approvals, blocked transactions and alerts.
-- Wallet: send/receive, trusted recipients and spam-filtered transaction history.
-- Policy Builder: templates, visual conditions/actions, preview and activation.
-- Transaction Scanner: risk explanations, price valuation and recommended action.
-- Approval Center: immutable intent details, approve/reject, required signatures and proof status.
-- Security Center: scam alerts, spam inspection, trusted addresses, emergency lock and reporting.
-- Account Security: signer types, public-key fingerprint, quantum authorization status, recovery limitations and policy downgrade protection.
-- Business Settings: team members and approval roles.
-
-Use a clean, responsive cybersecurity/fintech design: deep navy, neutral surfaces, emerald success, amber warnings, red blocks; accessible contrast and mobile usability. Explain alerts in plain language. Show which controls are advisory and which are enforced.
-
-Expose a small reusable TypeScript interface for intent creation, risk scanning, policy evaluation and approval status. Document it for other Stellar builders. Do not spend hackathon time publishing a comprehensive SDK unless the core demo already works.
-
-## 12. Implementation order and MVP boundaries
-
-1. Inspect current repo, official SDKs, Testnet protocol support and integration credentials. Produce a compatibility matrix with versions, addresses, network and blockers.
-2. Implement the native ML-DSA protected account and one actual successful Testnet transfer. Prove classical-only bypass fails.
-3. Implement enforceable policy checks and authenticated risk registry. Demonstrate blocked transfers via direct contract invocation.
-4. Add Cavos onboarding, Smart Account Kit/passkey approvals and Reflector valuation.
-5. Add risk scanner, address poisoning and spam filtering.
-6. Implement one real ZK authorization and one real Trustless Work escrow flow.
-7. Build the minimal polished UI, SDK interface, tests, documentation and demo.
-
-Required MVP: two usable profiles (Personal and Business), three enforceable policies, Quantum and Hybrid authorization, one private role proof, one protected escrow flow, and one risk registry integration. Standard mode can reuse the same engine. Do not expand into mainnet, mobile native, cross-chain, AI fraud models, decentralized reputation networks, full enterprise accounting or full regulatory compliance.
-
-If time is limited, prioritize native ML-DSA authorization, on-chain policy enforcement and fraud blocking over optional UI. Clearly report incomplete integrations rather than claiming all are working.
-
-## 13. Mandatory demo script
-
-| Demo | Expected result |
+| Item | Value |
 | --- | --- |
-| A — Valid quantum transfer | Create and fund a Testnet protected account; verify a real ML-DSA signature with the native host function and execute an allowed transfer. |
-| B — Valid signature, malicious recipient | Even with valid ML-DSA authorization, the account rejects a transfer to an attested malicious recipient. Show the failed on-chain invocation. |
-| C — Address poisoning | A similar-looking destination triggers an explainable warning and configured additional approval. |
-| D — Dynamic limit | An XLM transfer exceeding a $500 policy using a fresh Reflector price requires approval. |
-| E — Business payment | Cavos employee initiates; real ZK proof is verified; required manager/passkey and ML-DSA authorization are satisfied; eligible payment enters Trustless Work escrow. |
-| F — Bypass attempts | Invalid signature, classical-only signing in Quantum mode, modified intent, replay, unauthorized direct transfer and unauthorized downgrade all fail. |
-| G — Spam filter | Incoming suspicious transfers are hidden by default but remain inspectable and unchanged on-chain. |
+| Protected account wasm (v5, current) | `1b4fa4c259f4a35cc8f7b596648d4b6bb5f5044f1d923cdb6141321bfaa7b9a6` |
+| Role gate wasm | `d83f2af70afb07a4babd3441bccde678078da95551f2069e9c1ae7cdba40b5b0` |
+| Security registry | [`CCDNWDHF…MUVJQ`](https://stellar.expert/explorer/testnet/contract/CCDNWDHFAAOUPTRH2PNCJBSVFDZRK4HSVMFZ3WHRAPOOT4AKE2SMUVJQ) |
+| Reflector feed (USD) | [`CCYOZJCO…RN63`](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63) |
+| XLM SAC / USDC SAC | `CDLZFC3S…CYSC` / `CBIELTK6…DAMA` |
 
-The headline demo is B: **a cryptographically valid post-quantum signature is not enough to authorize a fraudulent transaction.**
+Each user deploys their own protected account from the reviewed wasm hash during onboarding. The app checks the hash and the key fingerprint on-chain before marking the account as protected. Older code versions (v1–v4) are still recognized; their hashes are in [web/src/lib/config.ts](web/src/lib/config.ts).
 
-## 14. Tests and benchmarks
+## Run it
 
-Include reproducible Rust unit/integration tests and TypeScript/UI tests as appropriate. Cover valid/invalid ML-DSA signatures, Hybrid AND enforcement, classical-only bypass, signer/recovery/upgrade downgrade attempts, direct invocation bypass, revoked/stale attestations, stale/missing oracle data, precision and overflow, cumulative limits, duplicate approvals, ZK public-input mutation, proof replay, invalid credentials, expired intents, emergency freeze, double execution and escrow state consistency.
+Requirements:
+- Node 24;
+- for the contracts: Rust 1.96 with `wasm32v1-none` and stellar CLI 30.
 
-Measure actual Testnet transaction sizes, fees, resource usage and signing/verification latency. Compare ML-DSA variants only where feasible. Never invent benchmarks or passing test counts.
+```bash
+# Web app (Testnet defaults built in)
+cd web
+npm install
+cp .env.example .env.local      # optional; add a Trustless Work Testnet API key for escrow
+npm run dev                     # http://localhost:3000 → "Launch app" → set up an account
+```
 
-## 15. Deliverables and acceptance criteria
+Onboarding:
+1. Creates an encrypted vault and a Friendbot-funded fee key, or connects a wallet.
+2. Generates an ML-DSA-65 key and an offline recovery key.
+3. Deploys your protected account and verifies it on-chain.
+4. Funds it.
 
-- Working Testnet frontend and deployed Soroban contracts with explorer links.
-- Real native ML-DSA authorization and demonstrably enforced anti-scam policies.
-- Verified ecosystem integrations, with explicit status and reproducible evidence for each.
-- Source code, `.env.example`, setup instructions, test commands and small developer integration example.
-- Architecture diagram, threat model, compatibility matrix, trust assumptions and measured benchmarks.
-- Demo script with valid and rejected on-chain transactions.
-- Documented limitations: no guarantee of detecting all fraud, no reversal of finalized transfers, no network-wide spam blocking, no protection for unrelated wallets, no claim of full post-quantum security or independent audit.
+Then you can use Scan & send, Policies, Approvals and Protected payments. Details: [web/README.md](web/README.md).
 
-Do not mark the project complete until actual results are recorded. A polished mockup is not a substitute for a working authorization contract.
+```bash
+# Contracts
+cargo test                      # 58 tests: account 49, role gate 8, registry 1
+stellar contract build
 
-**AegisQ — Protect Before You Sign. Prepare for What Comes Next.**
+# Attack suite on Testnet (throwaway in-memory keys, Friendbot-funded)
+cd scripts && npm install && node demo-f.mjs > demo-f.json
+```
+
+## Tests
+
+| Suite | Result |
+| --- | --- |
+| `cargo test` | 58 passed. Covers real ML-DSA-signed auth entries, real P-256 WebAuthn assertions, real snarkjs proofs, the quantum-boundary invariant and seeded fuzzing |
+| Vitest (`web`) | 106 passed |
+| Playwright on live Testnet | 22 passed in one run (13 min). 11 journeys cover onboarding, scan & send, scam block, approvals, Reflector limit, escrow, USDC, ZK approval, recovery and layout |
+
+## Measured costs (Testnet)
+
+| | Size | CPU | Fee |
+| --- | --- | --- | --- |
+| ML-DSA payment | 4.6 KB of the 132 KB limit (3.5%); 3,309 B signature | 4.1M of 400M (1%) | ~0.0027 XLM |
+| ZK private approval | ~1 KB | 28.7M (7%) | ~0.009 XLM |
+
+ML-DSA signatures fit Soroban comfortably. Full numbers: [testnet-results.md](docs/testnet-results.md#measurements-actual-testnet-values).
+
+## Honest limits
+
+- **Not end-to-end quantum-safe.** ML-DSA protects the account's authorization path. Transaction envelopes and fee payers are still Ed25519, so a quantum attacker could spend fee money, but not protected funds. Passkeys, ZK (BN254) and external services are classical too.
+- **ZK setup.**
+  - Phase 2 has three contributions and a Stellar-ledger beacon, but all ran on one machine, by our team. That is not a public ceremony.
+  - A broken setup or a quantum attacker could forge *approvals*. Execution still needs the owner's ML-DSA.
+- **Recovery** works only if the user set a recovery key and keeps it offline. A stolen recovery key must be noticed within the timelock (no push notifications).
+- **Guardian.** A compromised guardian can keep freezing the account, and v5 cannot rotate the guardian.
+- **The registry** holds AegisQ-generated fixture data, not a live threat feed.
+- **No independent audit.** The threat model and attack suite were written by the team.
+
+## Documentation
+
+- [docs/STATUS.md](docs/STATUS.md): integration matrix and test status
+- [docs/testnet-results.md](docs/testnet-results.md): every Testnet run with transaction links and measurements
+- [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md): invariants, threats, Demo F
+- [zk/README.md](zk/README.md): circuit, trusted setup, privacy limits
+- [web/README.md](web/README.md): app setup and key handling
+- [docs/BRIEF.md](docs/BRIEF.md): the original hackathon brief
