@@ -10,3 +10,6 @@ node_modules/
 *.key
 keys/
 identity/
+
+# ZK build output (ptau, intermediate keys); the verification key is pinned in contracts/role-gate/src/vk.rs
+zk/build/

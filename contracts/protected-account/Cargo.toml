@@ -15,3 +15,4 @@ soroban-sdk = { workspace = true }
 soroban-sdk = { workspace = true, features = ["testutils"] }
 ml-dsa = { workspace = true }
 aegisq-security-registry = { path = "../security-registry" }
+p256 = { version = "0.13.2", default-features = false, features = ["ecdsa", "arithmetic"] }

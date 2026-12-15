@@ -8,6 +8,14 @@ version = "0.1.0"
 dependencies = [
  "aegisq-security-registry",
  "ml-dsa",
+ "p256",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "aegisq-role-gate"
+version = "0.1.0"
+dependencies = [
  "soroban-sdk",
 ]
 
