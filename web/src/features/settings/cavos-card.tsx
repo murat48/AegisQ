@@ -6,7 +6,7 @@ import { ErrorCallout } from "@/components/common/states";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAegis } from "@/features/app/aegis-context";
-import { useCavosBridge } from "@/features/app/cavos-gate";
+import { rememberCavosReturn, useCavosBridge } from "@/features/app/cavos-gate";
 import { useQuery } from "@/hooks/use-query";
 import { config } from "@/lib/config";
 import { submitClassic } from "@/lib/escrow/usdc";
@@ -24,7 +24,7 @@ const statusText = {
 } as const;
 
 /** Cavos embedded wallet: sign-in, Testnet account, and the option to use it as fee payer. */
-export function CavosCard() {
+export function CavosCard({ returnTo, className }: { /** Page to resume after an OAuth sign-in redirect. */ returnTo?: string; className?: string } = {}) {
   const cavos = useCavosBridge();
   const { useCavosFeePayer, setUseCavosFeePayer } = useAegis();
   const w = cavos.wallet;
@@ -48,7 +48,7 @@ export function CavosCard() {
   const funded = !!bal.data?.exists && (bal.data.xlmBalance ?? 0n) > 10_000_000n;
 
   return (
-    <Card className="lg:col-span-2" data-testid="cavos-card">
+    <Card className={className ?? "lg:col-span-2"} data-testid="cavos-card">
       <CardHeader>
         <CardTitle>Cavos embedded wallet</CardTitle>
         <CardDescription>
@@ -66,7 +66,10 @@ export function CavosCard() {
         ) : !cavos.isAuthenticated ? (
           <>
             <p className="text-muted-foreground">Not signed in. App {config.cavosAppId.slice(0, 6)}…, {config.cavosEnvironment} environment, Stellar Testnet.</p>
-            <Button size="sm" disabled={cavos.isLoading} onClick={() => cavos.openModal()}>
+            <Button size="sm" disabled={cavos.isLoading} onClick={() => {
+                if (returnTo) rememberCavosReturn(returnTo);
+                cavos.openModal();
+              }}>
               {cavos.isLoading ? "Connecting…" : "Sign in with Cavos"}
             </Button>
           </>

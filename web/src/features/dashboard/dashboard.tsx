@@ -20,6 +20,7 @@ import { useQuery } from "@/hooks/use-query";
 import { listRequests, requestState } from "@/lib/stellar/approvals";
 import { formatToken } from "@/lib/domain/assets";
 import { config } from "@/lib/config";
+import { GettingStarted } from "./getting-started";
 
 function PendingApprovals({ account, state }: { account: ProtectedAccountRef; state: AccountState }) {
   const now = useNow();
@@ -60,6 +61,7 @@ export function Dashboard({ account, state }: { account: ProtectedAccountRef; st
           <AlertDescription>The guardian froze this account. Every payment is refused until the ML-DSA key unfreezes it.</AlertDescription>
         </Alert>
       )}
+      <GettingStarted account={account} state={state} />
       <div className="flex flex-wrap gap-2">
         <Link href="/app/scanner" className={buttonVariants({ size: "lg" })}>
           <ScanSearch aria-hidden /> Scan transaction

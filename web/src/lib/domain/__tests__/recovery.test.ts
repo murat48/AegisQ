@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDelay, MAX_RECOVERY_DELAY, MIN_RECOVERY_DELAY, RECOVERY_DELAYS, recoveryKeyFile, timeLeft } from "../recovery";
+import { formatDelay, MAX_RECOVERY_DELAY, MIN_RECOVERY_DELAY, RECOVERY_DELAYS, recoveryKeyFile, retryWhileEarly, timeLeft } from "../recovery";
 
 describe("recovery helpers", () => {
   it("offers only delays the contract accepts", () => {
@@ -26,5 +26,50 @@ describe("recovery helpers", () => {
     expect(f).toContain("Public-key fingerprint: 1234 5678");
     expect(f).toContain("Timelock: 2 minutes");
     expect(f).toContain("Account: CABC");
+  });
+});
+
+describe("retryWhileEarly", () => {
+  const early = new Error("early");
+  const isEarly = (e: unknown) => e === early;
+
+  it("retries while the ledger is early, then returns", async () => {
+    let calls = 0;
+    const waits: number[] = [];
+    const out = await retryWhileEarly(
+      async () => {
+        calls++;
+        if (calls < 3) throw early;
+        return "done";
+      },
+      isEarly,
+      { delayMs: 1, onWait: (i) => waits.push(i) },
+    );
+    expect(out).toBe("done");
+    expect(calls).toBe(3);
+    expect(waits).toEqual([1, 2]);
+  });
+
+  it("does not retry other errors", async () => {
+    let calls = 0;
+    const other = new Error("other");
+    await expect(
+      retryWhileEarly(async () => {
+        calls++;
+        throw other;
+      }, isEarly, { delayMs: 1 }),
+    ).rejects.toBe(other);
+    expect(calls).toBe(1);
+  });
+
+  it("gives up after the attempt limit with the last error", async () => {
+    let calls = 0;
+    await expect(
+      retryWhileEarly(async () => {
+        calls++;
+        throw early;
+      }, isEarly, { attempts: 4, delayMs: 1 }),
+    ).rejects.toBe(early);
+    expect(calls).toBe(4);
   });
 });

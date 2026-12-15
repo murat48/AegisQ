@@ -136,7 +136,7 @@ export const ruleCatalog: RuleTemplate[] = [
     label: "Route to escrow",
     expression: "IF risk == MEDIUM THEN ROUTE_TO_ESCROW",
     support: "unavailable",
-    note: "Trustless Work is not integrated.",
+    note: "The account contract cannot route a payment to escrow by itself. Escrow is a separate step: use Protected payments.",
   },
   {
     id: "multi_approver",

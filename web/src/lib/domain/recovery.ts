@@ -54,3 +54,26 @@ export function downloadText(name: string, body: string) {
   a.click();
   URL.revokeObjectURL(url);
 }
+
+/**
+ * Runs `fn`, retrying while `isEarly(error)` says the ledger has not reached
+ * the unlock time yet. The countdown uses this browser's clock, but the
+ * contract compares against the last closed ledger's timestamp, which can lag
+ * by a few seconds; finishing the moment the countdown ends hits #27
+ * RecoveryLocked. Bounded: gives up with the last error after `attempts`.
+ */
+export async function retryWhileEarly<T>(
+  fn: () => Promise<T>,
+  isEarly: (e: unknown) => boolean,
+  { attempts = 12, delayMs = 5_000, onWait }: { attempts?: number; delayMs?: number; onWait?: (attempt: number) => void } = {},
+): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (!isEarly(e) || i >= attempts) throw e;
+      onWait?.(i);
+      await new Promise((r) => setTimeout(r, delayMs));
+    }
+  }
+}

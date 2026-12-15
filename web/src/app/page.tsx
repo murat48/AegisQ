@@ -12,6 +12,21 @@ const flow = [
   { icon: Send, title: "Execute", text: "The protected account verifies the signature natively and re-checks every rule on-chain before funds move." },
 ];
 
+const tryIt = [
+  {
+    title: "Create your account",
+    text: "Sign in with Google or email through Cavos and pick a vault password. AegisQ makes a post-quantum key in your browser and deploys your own protected account on Testnet.",
+  },
+  {
+    title: "Send, then try a scam",
+    text: "Send 1 XLM to a clean address: it goes through. Send to the test scam address: the account refuses it, even though you signed.",
+  },
+  {
+    title: "Make it yours",
+    text: "Set limits, add a recovery key, invite approvers. The dashboard's getting-started list walks you through it.",
+  },
+];
+
 export default function Landing() {
   return (
     <div className="min-h-screen">
@@ -54,6 +69,23 @@ export default function Landing() {
           </div>
         </section>
 
+        <section id="try" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+          <h2 className="text-2xl font-semibold tracking-tight">Try it in about five minutes</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Nothing to install and no wallet needed. Testnet funds are free.</p>
+          <ol className="mt-6 grid gap-4 md:grid-cols-3">
+            {tryIt.map((t, i) => (
+              <li key={t.title} className="rounded-xl border p-5">
+                <p className="font-mono text-sm text-muted-foreground">{i + 1}</p>
+                <p className="mt-1 font-medium">{t.title}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{t.text}</p>
+              </li>
+            ))}
+          </ol>
+          <Link href="/app" className={`${buttonVariants({ size: "lg" })} mt-6`}>
+            Start <ArrowRight aria-hidden />
+          </Link>
+        </section>
+
         <section id="how" className="border-y bg-card/40">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
             <h2 className="text-2xl font-semibold tracking-tight">How it works</h2>
@@ -89,8 +121,8 @@ export default function Landing() {
             <Briefcase className="size-5 text-brand" aria-hidden />
             <h3 className="mt-3 font-medium">Business</h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Higher limits and the same on-chain enforcement today. Manager approvals, private role proofs and escrow settlement are planned and
-              shown as not yet available.
+              Large payments wait for approvers, who can stay anonymous behind a zero-knowledge proof. Supplier payments can go through a USDC
+              escrow that pays out only when the work is approved.
             </p>
           </div>
         </section>

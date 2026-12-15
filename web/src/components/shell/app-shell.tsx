@@ -22,16 +22,19 @@ import { lockVault } from "@/lib/keys/keystore";
 import { usePersistent } from "@/lib/store/persistent";
 import { cn } from "@/lib/utils";
 import { AccountSwitcher } from "./account-switcher";
-import { navItems } from "./nav";
+import { navGroups, navItems } from "./nav";
 import { NetworkIndicator } from "./network-indicator";
 import { UnlockForm } from "./unlock-form";
 
 function NavLinks({ collapsed = false, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
   const path = usePathname();
   return (
-    <nav aria-label="Main">
+    <nav aria-label="Main" className="space-y-3">
+      {navGroups.map((group) => (
+      <div key={group.label}>
+      <p className={cn("mb-1 px-3 text-[0.7rem] font-medium tracking-wide text-muted-foreground/80 uppercase", collapsed && "sr-only")}>{group.label}</p>
       <ul className="space-y-0.5">
-        {navItems.map((item) => {
+        {group.items.map((item) => {
           const active = item.href === "/app" ? path === "/app" : path.startsWith(item.href);
           const Icon = item.icon;
           return (
@@ -40,7 +43,7 @@ function NavLinks({ collapsed = false, onNavigate }: { collapsed?: boolean; onNa
                 href={item.href}
                 onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
-                title={collapsed ? item.label : undefined}
+                title={collapsed ? `${item.label}: ${item.hint}` : item.hint}
                 className={cn(
                   "flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                   active && "bg-muted font-medium text-foreground",
@@ -54,6 +57,8 @@ function NavLinks({ collapsed = false, onNavigate }: { collapsed?: boolean; onNa
           );
         })}
       </ul>
+      </div>
+      ))}
     </nav>
   );
 }
@@ -154,11 +159,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           collapsed ? "w-16" : "w-60",
         )}
       >
-        <Link href="/" className="mb-6 flex items-center gap-2 px-2 pt-1" aria-label="AegisQ home">
+        <Link href="/" className="mb-4 flex shrink-0 items-center gap-2 px-2 pt-1" aria-label="AegisQ home">
           {collapsed ? <LogoMark /> : <Wordmark />}
         </Link>
-        <NavLinks collapsed={collapsed} />
-        <div className="mt-auto">
+        <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-2">
+          <NavLinks collapsed={collapsed} />
+        </div>
+        <div className="shrink-0 border-t pt-2">
           <Button variant="ghost" size="sm" className="w-full" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}>
             {collapsed ? <ChevronsRight aria-hidden /> : <><ChevronsLeft aria-hidden /> Collapse</>}
           </Button>
@@ -170,7 +177,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <SheetTrigger className="inline-flex size-8 items-center justify-center rounded-md hover:bg-muted lg:hidden" aria-label="Open navigation">
               <Menu className="size-5" aria-hidden />
             </SheetTrigger>
-            <SheetContent side="left" className="w-72 p-4">
+            <SheetContent side="left" className="w-72 overflow-y-auto p-4">
               <SheetHeader className="p-0">
                 <SheetTitle>
                   <Wordmark />
@@ -197,7 +204,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </main>
         <nav aria-label="Quick" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t bg-background/95 backdrop-blur lg:hidden">
           {navItems
-            .filter((n) => "mobile" in n && n.mobile)
+            .filter((n) => n.mobile)
             .map((n) => {
               const Icon = n.icon;
               const active = n.href === "/app" ? path === "/app" : path.startsWith(n.href);

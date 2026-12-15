@@ -46,6 +46,7 @@ test("personal journey: onboard, deploy, verify, fund", async () => {
   await page.goto("/onboarding");
   await page.getByRole("button", { name: "Continue" }).click();
 
+  await page.getByRole("radio", { name: /Local Testnet session/ }).click();
   await page.locator("#pa").fill("e2e-testnet-passphrase");
   await page.locator("#pb").fill("e2e-testnet-passphrase");
   await page.getByRole("button", { name: "Create vault" }).click();
@@ -464,6 +465,7 @@ test("recovery: a second browser with only the recovery seed takes over after th
   const b = await browser.newPage({ viewport: VIEWPORTS.desktop, colorScheme: "dark" });
   await b.goto("/onboarding");
   await b.getByRole("button", { name: "Continue" }).click();
+  await b.getByRole("radio", { name: /Local Testnet session/ }).click();
   await b.locator("#pa").fill("e2e-recovery-passphrase");
   await b.locator("#pb").fill("e2e-recovery-passphrase");
   await b.getByRole("button", { name: "Create vault" }).click();

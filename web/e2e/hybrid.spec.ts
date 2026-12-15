@@ -48,6 +48,7 @@ test("hybrid journey: onboard with passkey, deploy, verify, fund", async () => {
   await page.goto("/onboarding");
   await page.getByRole("button", { name: "Continue" }).click();
 
+  await page.getByRole("radio", { name: /Local Testnet session/ }).click();
   await page.locator("#pa").fill("e2e-hybrid-passphrase");
   await page.locator("#pb").fill("e2e-hybrid-passphrase");
   await page.getByRole("button", { name: "Create vault" }).click();

@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { useAegis } from "@/features/app/aegis-context";
 import { useQuery } from "@/hooks/use-query";
 import { contractErrors } from "@/lib/domain/policy";
-import { DEFAULT_RECOVERY_DELAY, downloadText, formatDelay, RECOVERY_DELAYS, recoveryKeyFile, timeLeft } from "@/lib/domain/recovery";
+import { DEFAULT_RECOVERY_DELAY, downloadText, formatDelay, RECOVERY_DELAYS, recoveryKeyFile, retryWhileEarly, timeLeft } from "@/lib/domain/recovery";
 import { readVault, updateVault } from "@/lib/keys/keystore";
 import { fingerprint, generateSeedHex, isValidSeedHex, publicKeyFromSeed, signRecoveryWithSeed } from "@/lib/keys/mldsa";
 import type { AccountState } from "@/lib/stellar/account";
@@ -49,6 +49,7 @@ function useNow(on: boolean) {
 export function RecoveryCard({ account, state }: { account: ProtectedAccountRef; state: AccountState }) {
   const { vault, seedFor, feePayer, addAccount, accountState, addLog } = useAegis();
   const [busy, setBusy] = useState<string | null>(null);
+  const [finishWait, setFinishWait] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tx, setTx] = useState<SubmittedTx | null>(null);
   const [recoverSeed, setRecoverSeed] = useState("");
@@ -176,7 +177,12 @@ export function RecoveryCard({ account, state }: { account: ProtectedAccountRef;
                 disabled={busy !== null || !!unlockLeft || !fp}
                 onClick={() =>
                   run("finish", async () => {
-                    const res = await finishRecovery(fp!, account.contractId);
+                    // #27: the last closed ledger is still before unlock_at; wait for the next ones.
+                    const res = await retryWhileEarly(
+                      () => finishRecovery(fp!, account.contractId),
+                      (e) => e instanceof ChainError && e.contractError === 27,
+                      { onWait: () => setFinishWait(true) },
+                    ).finally(() => setFinishWait(false));
                     setTx(res);
                     if (res.status !== "SUCCESS") throw new Error(`Finish failed (tx ${res.hash})`);
                     addLog({ kind: "recovery", accountId: account.contractId, txHash: res.hash, note: "finished, new key installed" });
@@ -184,7 +190,7 @@ export function RecoveryCard({ account, state }: { account: ProtectedAccountRef;
                   })
                 }
               >
-                {busy === "finish" ? "Finishing…" : "Finish recovery"}
+                {busy === "finish" ? (finishWait ? "Waiting for the ledger clock…" : "Finishing…") : "Finish recovery"}
               </Button>
             </div>
           </div>

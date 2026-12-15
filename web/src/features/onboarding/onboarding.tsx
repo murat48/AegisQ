@@ -3,7 +3,7 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { Atom, Briefcase, CheckCircle2, Download, KeyRound, Layers, Loader2, User, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { FullAddress, TxHashLink } from "@/components/common/address";
 import { ErrorCallout } from "@/components/common/states";
 import { IntegrationStatusPill } from "@/components/integration/integration-health";
@@ -17,6 +17,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { useAegis } from "@/features/app/aegis-context";
+import { useCavosBridge } from "@/features/app/cavos-gate";
+import { CavosCard } from "@/features/settings/cavos-card";
 import { config } from "@/lib/config";
 import { checkAddress } from "@/lib/domain/address";
 import { formatXlm, parseAmount } from "@/lib/domain/amount";
@@ -38,6 +40,8 @@ import { cn } from "@/lib/utils";
 interface OnboardingProgress {
   step: number;
   template: "personal" | "business";
+  /** Who pays fees and signs envelopes; kept across the Cavos sign-in redirect. */
+  session?: "local" | "wallet" | "cavos";
   keyFingerprint?: string;
   ack: boolean;
   contractId?: string;
@@ -97,7 +101,8 @@ function Choice({ selected, disabled, onSelect, icon, title, children, badge }: 
 }
 
 export function Onboarding() {
-  const { workspace, setWorkspace, vault, addAccount, hydrated, walletSession, setWalletSession, feePayer } = useAegis();
+  const { workspace, setWorkspace, vault, addAccount, hydrated, walletSession, setWalletSession, feePayer, setUseCavosFeePayer } = useAegis();
+  const cavos = useCavosBridge();
   const router = useRouter();
   const [p, setP] = useOnboarding<OnboardingProgress>(workspace, INITIAL);
   const [busy, setBusy] = useState<string | null>(null);
@@ -107,11 +112,24 @@ export function Onboarding() {
   const [fundRaw, setFundRaw] = useState("100");
   const [fundReceipt, setFundReceipt] = useState<SubmittedTx | null>(null);
   const [existingId, setExistingId] = useState("");
-  const [sessionKindChoice, setSessionKind] = useState<"local" | "wallet" | null>(null);
-  const sessionKind = sessionKindChoice ?? (walletSession ? "wallet" : "local");
 
   const update = (patch: Partial<OnboardingProgress>) => setP((prev) => ({ ...prev, ...patch }));
   const go = (step: number) => update({ step });
+  // Personal accounts default to Cavos (social sign-in, no wallet to install) when it is configured.
+  const sessionKind = p.session ?? (walletSession ? "wallet" : workspace === "personal" && cavos.configured ? "cavos" : "local");
+  const setSessionKind = (session: "local" | "wallet" | "cavos") => {
+    // The Cavos fee payer takes precedence in feePayer(); only keep it on when Cavos is the choice.
+    if (session !== "cavos") setUseCavosFeePayer(false);
+    update({ session });
+  };
+  const cavosReady = cavos.isAuthenticated && cavos.wallet?.status === "ready";
+  /**
+   * Start the next account from a clean slate. Keeps only preferences
+   * (template, mode, recovery choice and delay); everything tied to the
+   * previous account (address, keys' fingerprints, passkey, receipts) goes.
+   */
+  const startNew = () =>
+    setP((prev) => ({ ...INITIAL, template: prev.template, session: prev.session, mode: prev.mode, recoveryChoice: prev.recoveryChoice, recoveryDelay: prev.recoveryDelay }));
 
   async function run(label: string, fn: () => Promise<void>) {
     setBusy(label);
@@ -124,6 +142,14 @@ export function Onboarding() {
       setBusy(null);
     }
   }
+
+  // Progress left over from a finished account (older builds reset only the
+  // step): without this, step 7 shows the old account as verified and never
+  // offers a new deployment.
+  useEffect(() => {
+    if (hydrated && p.verified && p.step < 7) startNew();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, p.verified, p.step]);
 
   if (!hydrated) return null;
   const tpl = policyTemplates.find((t) => t.id === p.template)!;
@@ -189,7 +215,7 @@ export function Onboarding() {
             {(
               [
                 ["personal", User, "Personal", "Protect your own payments."],
-                ["business", Briefcase, "Business", "Team payments. Approvals, ZK roles and escrow are not available yet."],
+                ["business", Briefcase, "Business", "Team payments: approvers, anonymous ZK approver groups and USDC escrow."],
               ] as const
             ).map(([id, Icon, title, text]) => (
               <Choice key={id} selected={workspace === id} onSelect={() => setWorkspace(id as WorkspaceId)} icon={<Icon className="size-4" aria-hidden />} title={title}>
@@ -208,8 +234,17 @@ export function Onboarding() {
           description="Signing in identifies you and pays network fees. It does not authorize spending: only the account's ML-DSA key can do that."
         >
           <div role="radiogroup" aria-label="Session type" className="grid gap-3 md:grid-cols-3">
-            <Choice selected={false} disabled icon={<User className="size-4" aria-hidden />} title="Cavos" badge={<IntegrationStatusPill status="not_integrated" />}>
-              Social sign-in and embedded wallets.
+            <Choice
+              selected={sessionKind === "cavos"}
+              disabled={!cavos.configured}
+              onSelect={() => setSessionKind("cavos")}
+              icon={<User className="size-4" aria-hidden />}
+              title="Cavos"
+              badge={cavos.configured ? undefined : <IntegrationStatusPill status="not_integrated" />}
+            >
+              {cavos.configured
+                ? "Sign in with Google or email and Cavos creates a Stellar wallet for you. It pays fees and can hold escrow roles."
+                : "Not configured on this server (NEXT_PUBLIC_CAVOS_APP_ID)."}
             </Choice>
             <Choice selected={sessionKind === "wallet"} onSelect={() => setSessionKind("wallet")} icon={<Wallet className="size-4" aria-hidden />} title="External wallet">
               Stellar Wallets Kit: Varial (Freighter), xBull, Lobstr, Albedo and others. Your wallet pays fees.
@@ -222,6 +257,15 @@ export function Onboarding() {
             Either way, an encrypted key vault in this browser holds the ML-DSA key. The session key or wallet signs transaction envelopes and pays
             fees; it cannot move protected funds.
           </p>
+
+          {sessionKind === "cavos" && (
+            <div className="max-w-2xl space-y-2">
+              <CavosCard returnTo="/onboarding" className="shadow-none" />
+              <p className="text-xs text-muted-foreground">
+                Google sign-in leaves this page and comes back here. Then create the Cavos account, get Testnet XLM, and continue.
+              </p>
+            </div>
+          )}
 
           {sessionKind === "wallet" && (
             <div className="max-w-xl space-y-3 rounded-lg border p-4">
@@ -323,7 +367,23 @@ export function Onboarding() {
                 <Button variant="outline" onClick={() => go(1)}>
                   Back
                 </Button>
-                <Button onClick={() => go(3)} disabled={sessionKind === "wallet" ? !walletSession : !v?.feePayerSecret}>
+                <Button
+                  disabled={busy !== null || (sessionKind === "wallet" ? !walletSession : sessionKind === "cavos" ? !cavosReady : !v?.feePayerSecret)}
+                  onClick={() =>
+                    sessionKind !== "cavos"
+                      ? go(3)
+                      : run("cavos-continue", async () => {
+                          const w = cavos.wallet;
+                          if (!w || w.status !== "ready") throw new Error("The Cavos account is not ready to sign yet.");
+                          const bal = await classicAccount(w.address);
+                          if (!bal.exists || (bal.xlmBalance ?? 0n) < 20_000_000n) {
+                            throw new Error("The Cavos account needs Testnet XLM for fees: use “Get 9,990 Testnet XLM” above.");
+                          }
+                          setUseCavosFeePayer(true);
+                          go(3);
+                        })
+                  }
+                >
                   Continue
                 </Button>
               </div>
@@ -336,8 +396,9 @@ export function Onboarding() {
       {p.step === 3 && (
         <StepCard title="Security mode" description="This decides which signatures the account will require for every payment and every administrative change.">
           <div role="radiogroup" aria-label="Security mode" className="grid gap-3 md:grid-cols-3">
-            <Choice selected={false} disabled icon={<KeyRound className="size-4" aria-hidden />} title="Standard" badge={<IntegrationStatusPill status="not_integrated" />}>
-              Passkey only. Not offered: a passkey alone is a classical signature, so the account would lose its quantum protection.
+            <Choice selected={false} disabled icon={<KeyRound className="size-4" aria-hidden />} title="Standard" badge={<span className="rounded-md border px-1.5 py-0.5 text-[0.7rem] font-medium text-muted-foreground">Off by design</span>}>
+              Passkey only. Not offered: a passkey alone is a classical signature, so the account would lose its quantum protection. Want a passkey?
+              Choose Hybrid.
             </Choice>
             <Choice selected={mode === "quantum"} onSelect={() => update({ mode: "quantum" })} icon={<Atom className="size-4 text-quantum" aria-hidden />} title="Quantum">
               ML-DSA-65 signature required, verified natively on-chain (Protocol 30). There is no classical signer that can spend or change policy.
@@ -634,7 +695,12 @@ export function Onboarding() {
                     {recoveryChoice === "key" ? ", recovery key set" : ""}.
                     <SecurityModeBadge mode={mode} verified />
                   </p>
-                  <Button onClick={() => go(8)}>Continue to funding</Button>
+                  <div className="flex flex-wrap gap-2">
+                    <Button onClick={() => go(8)}>Continue to funding</Button>
+                    <Button variant="ghost" onClick={startNew}>
+                      Create another account
+                    </Button>
+                  </div>
                 </div>
               ) : (
                 <div className="flex flex-wrap gap-2">
@@ -683,7 +749,7 @@ export function Onboarding() {
       )}
 
       {p.step === 8 && p.contractId && (
-        <StepCard title="Fund the protected account" description="Moves Testnet XLM from your fee payer (wallet or local fee key) into the protected account. From then on, policies apply.">
+        <StepCard title="Fund the protected account" description="Moves Testnet XLM from your fee payer (Cavos, wallet or local fee key) into the protected account. From then on, policies apply.">
           <div className="max-w-sm space-y-1.5">
             <Label htmlFor="fund">Amount (XLM)</Label>
             <Input id="fund" inputMode="decimal" className="font-mono" value={fundRaw} onChange={(e) => setFundRaw(e.target.value)} />
@@ -711,9 +777,12 @@ export function Onboarding() {
             >
               {busy === "fund" ? "Funding…" : "Fund account"}
             </Button>
-            <Link href="/app" className={buttonVariants({ variant: p.fundTx ? "default" : "outline" })} onClick={() => update({ step: 1, ack: false })}>
+            <Link href="/app" className={buttonVariants({ variant: p.fundTx ? "default" : "outline" })} onClick={startNew}>
               {p.fundTx ? "Open dashboard" : "Skip for now"}
             </Link>
+            <Button variant="ghost" disabled={busy !== null} onClick={() => { setFundReceipt(null); startNew(); }}>
+              Create another account
+            </Button>
           </div>
           {(fundReceipt || p.fundTx) && (
             <p className="text-sm">
@@ -756,7 +825,7 @@ export function Onboarding() {
       // Recovery seed lives offline from now on.
       pendingRecoverySeed: undefined,
     }));
-    addAccount({ contractId, label: `${tpl.name} ${mode} account`, mode, watchOnly: false, deployTx });
+    addAccount({ contractId, label: `${tpl.name} ${mode} · ${contractId.slice(0, 4)}…${contractId.slice(-4)}`, mode, watchOnly: false, deployTx });
     update({ verified: true, contractId, deployTx });
   }
 }
