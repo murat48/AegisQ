@@ -1,0 +1,49 @@
+{
+  "circuit": "circuits/role.circom",
+  "phase1": {
+    "source": "PSE perpetual powers of tau, ppot_0080_13.ptau (80 contributions, truncated to 2^13)",
+    "verified": "snarkjs powersoftau verify: Powers of Tau Ok!"
+  },
+  "phase2": {
+    "contributions": [
+      {
+        "round": 1,
+        "name": "AegisQ contributor 1 (local, fresh entropy)",
+        "contributionHash": "71c3062d62d8d886f19da4d0791d581183b8bb4440196321059e985487867695224c59608d07aafe541bd2225dc73e9dded49bbe1180f29a7e710a666ab9d2b9"
+      },
+      {
+        "round": 2,
+        "name": "AegisQ contributor 2 (local, fresh entropy)",
+        "contributionHash": "06ff79c27eb6b22190e68db460c6adc31e65d88a241367a2fd5f4c3c4321ff5132ef54291ba3ca59109d4c83dba24be7a7e8ba32a69bd6f3fb369df3fa7c6aa6"
+      },
+      {
+        "round": 3,
+        "name": "AegisQ contributor 3 (local, fresh entropy)",
+        "contributionHash": "980cc87efc7eff1e0a9f23cce9aec9b86fee321df560c4c23b6d4512bb04fea62a90b9d339a4f13298d122fa8701e00b4d60438885b3cb84de2ca90e42d251b2"
+      }
+    ],
+    "beacon": {
+      "network": "Test SDF Network ; September 2015",
+      "committedAtLedger": 6251439,
+      "sequence": 6251451,
+      "hash": "13d69cc5fbd623bf43faa14ef83268486fd3780cbb22064678446676cc6df5ff",
+      "closeTime": "1797280908",
+      "iterationsExp": 10,
+      "source": "hash of the Stellar Testnet ledger chosen before it closed"
+    }
+  },
+  "verification": [
+    "[INFO]  snarkJS: Circuit hash: ",
+    "[INFO]  snarkJS: Circuit Hash: ",
+    "[INFO]  snarkJS: contribution #4 Stellar Testnet ledger beacon:",
+    "[INFO]  snarkJS: Beacon generator: 13d69cc5fbd623bf43faa14ef83268486fd3780cbb22064678446676cc6df5ff",
+    "[INFO]  snarkJS: Beacon iterations Exp: 10",
+    "[INFO]  snarkJS: contribution #3 AegisQ contributor 3 (local, fresh entropy):",
+    "[INFO]  snarkJS: contribution #2 AegisQ contributor 2 (local, fresh entropy):",
+    "[INFO]  snarkJS: contribution #1 AegisQ contributor 1 (local, fresh entropy):",
+    "[INFO]  snarkJS: ZKey Ok!"
+  ],
+  "verificationKeySha256": "9ba6e783f1a044f42a3676a988f3ccfce7d2facc7d35ff02902da3f9132cf5df",
+  "zkeySha256": "5519cdbfa7a00b6e8f4d6433a8253cd7f44b7a7c8b78eff37bbd16b91fbb6e05",
+  "scope": "All phase 2 contributions were made on one machine by the AegisQ team. Not a public multi-party ceremony. Testnet prototype."
+}
