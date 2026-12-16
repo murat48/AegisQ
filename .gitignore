@@ -9,6 +9,8 @@ node_modules/
 *.pem
 *.key
 keys/
+# Source code for in-browser key handling (no key material)
+!web/src/lib/keys/
 identity/
 
 # ZK build output (ptau, intermediate keys); the verification key is pinned in contracts/role-gate/src/vk.rs
