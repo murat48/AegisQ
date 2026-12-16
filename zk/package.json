@@ -1,5 +1,6 @@
 {
   "name": "aegisq-zk",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "description": "AegisQ private approver circuit (Groth16, BN254). Testnet prototype.",

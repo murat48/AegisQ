@@ -148,3 +148,7 @@ ML-DSA signatures fit Soroban comfortably. Full numbers: [testnet-results.md](do
 - [zk/README.md](zk/README.md): circuit, trusted setup, privacy limits
 - [web/README.md](web/README.md): app setup and key handling
 - [docs/BRIEF.md](docs/BRIEF.md): the original hackathon brief
+
+## License
+
+MIT. See [LICENSE](LICENSE).

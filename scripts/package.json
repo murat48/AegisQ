@@ -1,1 +1,1 @@
-{"name":"aegisq-scripts","private":true,"type":"module","dependencies":{"@noble/post-quantum":"^0.8.0","@stellar/stellar-sdk":"^17.5.0"}}
+{"name":"aegisq-scripts","license":"MIT","private":true,"type":"module","dependencies":{"@noble/post-quantum":"^0.8.0","@stellar/stellar-sdk":"^17.5.0"}}
