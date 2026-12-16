@@ -46,7 +46,11 @@ async function txHashes(): Promise<string[]> {
 test("hybrid journey: onboard with passkey, deploy, verify, fund", async () => {
   test.setTimeout(8 * 60_000);
   await page.goto("/onboarding");
-  await page.getByRole("button", { name: "Continue" }).click();
+  // The experienced path: every session option, no plain-language boxes.
+  await page.getByRole("radio", { name: /I've used crypto wallets before/ }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.getByRole("radio", { name: /External wallet/ })).toBeVisible();
+  await expect(page.getByTestId("newcomer-tip")).toHaveCount(0);
 
   await page.getByRole("radio", { name: /Local Testnet session/ }).click();
   await page.locator("#pa").fill("e2e-hybrid-passphrase");

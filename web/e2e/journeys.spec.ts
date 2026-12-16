@@ -44,7 +44,14 @@ async function openScannerForm() {
 test("personal journey: onboard, deploy, verify, fund", async () => {
   test.setTimeout(8 * 60_000);
   await page.goto("/onboarding");
-  await page.getByRole("button", { name: "Continue" }).click();
+  // The newcomer path: the question gates step 1, then plain-language help and no wallet jargon up front.
+  await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeDisabled();
+  await page.getByRole("radio", { name: /I'm new to blockchain/ }).click();
+  await shot(page, "onboarding-experience", false);
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.getByTestId("newcomer-tip")).toBeVisible();
+  await expect(page.getByRole("radio", { name: /External wallet/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /I already have a Stellar wallet/ })).toBeVisible();
 
   await page.getByRole("radio", { name: /Local Testnet session/ }).click();
   await page.locator("#pa").fill("e2e-testnet-passphrase");
@@ -476,7 +483,8 @@ test("recovery: a second browser with only the recovery seed takes over after th
   // Browser B: fresh vault and fee key, no account key. Adds the account (watch-only).
   const b = await browser.newPage({ viewport: VIEWPORTS.desktop, colorScheme: "dark" });
   await b.goto("/onboarding");
-  await b.getByRole("button", { name: "Continue" }).click();
+  await b.getByRole("radio", { name: /I've used crypto wallets before/ }).click();
+  await b.getByRole("button", { name: "Continue", exact: true }).click();
   await b.getByRole("radio", { name: /Local Testnet session/ }).click();
   await b.locator("#pa").fill("e2e-recovery-passphrase");
   await b.locator("#pb").fill("e2e-recovery-passphrase");

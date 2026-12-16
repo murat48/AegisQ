@@ -32,6 +32,7 @@ test("personal workspace: create a second protected account in the same browser"
 
   // First account.
   await page.goto("/onboarding");
+  await page.getByRole("radio", { name: /I'm new to blockchain/ }).click();
   await continueBtn().click();
   await page.getByRole("radio", { name: /Local Testnet session/ }).click();
   await page.locator("#pa").fill("e2e-testnet-passphrase");

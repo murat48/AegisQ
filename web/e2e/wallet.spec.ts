@@ -89,7 +89,8 @@ test("onboard with an external wallet as fee payer", async () => {
   const before = await balance(wallet.publicKey());
 
   await page.goto("/onboarding");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("radio", { name: /I've used crypto wallets before/ }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
 
   await page.getByRole("radio", { name: /External wallet/ }).click();
   await page.getByRole("button", { name: "Connect wallet" }).click();

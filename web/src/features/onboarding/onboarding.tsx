@@ -1,6 +1,6 @@
 "use client";
 import { Keypair } from "@stellar/stellar-sdk";
-import { Atom, Briefcase, CheckCircle2, Download, KeyRound, Layers, Loader2, User, Wallet } from "lucide-react";
+import { Atom, Briefcase, CheckCircle2, Download, KeyRound, Layers, Lightbulb, Loader2, Sprout, User, Wallet, Wrench } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -34,7 +34,7 @@ import type { SubmittedTx } from "@/lib/stellar/invoke";
 import { connectWallet, disconnectWallet } from "@/lib/wallet/wallets-kit";
 import { registerPasskey, webauthnAvailable } from "@/lib/keys/passkey";
 import { WalletBalance } from "@/components/shell/wallet-balance";
-import { useOnboarding, type WorkspaceId } from "@/lib/store/workspace";
+import { useExperience, useOnboarding, type WorkspaceId } from "@/lib/store/workspace";
 import { cn } from "@/lib/utils";
 
 interface OnboardingProgress {
@@ -100,6 +100,22 @@ function Choice({ selected, disabled, onSelect, icon, title, children, badge }: 
   );
 }
 
+/** Plain-language help shown only to people who said they are new to crypto wallets. */
+function NewcomerTip({ show, children }: { show: boolean; children: ReactNode }) {
+  if (!show) return null;
+  return (
+    <div className="flex gap-3 rounded-lg border border-brand/30 bg-brand/5 p-3 text-sm" data-testid="newcomer-tip">
+      <Lightbulb className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
+      <div className="space-y-1">
+        <p className="font-medium">In plain words</p>
+        <div className="text-muted-foreground">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+const recommended = <span className="rounded-md border border-brand/40 px-1.5 py-0.5 text-[0.7rem] font-medium text-brand">Recommended for you</span>;
+
 export function Onboarding() {
   const { workspace, setWorkspace, vault, addAccount, hydrated, walletSession, setWalletSession, feePayer, setUseCavosFeePayer } = useAegis();
   const cavos = useCavosBridge();
@@ -112,11 +128,17 @@ export function Onboarding() {
   const [fundRaw, setFundRaw] = useState("100");
   const [fundReceipt, setFundReceipt] = useState<SubmittedTx | null>(null);
   const [existingId, setExistingId] = useState("");
+  const [experience, setExperience] = useExperience();
+  const isNew = experience === "new";
+  const [moreSessions, setMoreSessions] = useState(false);
 
   const update = (patch: Partial<OnboardingProgress>) => setP((prev) => ({ ...prev, ...patch }));
   const go = (step: number) => update({ step });
-  // Personal accounts default to Cavos (social sign-in, no wallet to install) when it is configured.
-  const sessionKind = p.session ?? (walletSession ? "wallet" : workspace === "personal" && cavos.configured ? "cavos" : "local");
+  // Newcomers and personal accounts default to Cavos (social sign-in, no wallet to install) when it is configured.
+  const sessionKind =
+    p.session ?? (walletSession ? "wallet" : (isNew || workspace === "personal") && cavos.configured ? "cavos" : "local");
+  // Newcomers see the wallet option only on request (or when one is already chosen).
+  const showWallet = !isNew || moreSessions || sessionKind === "wallet";
   const setSessionKind = (session: "local" | "wallet" | "cavos") => {
     // The Cavos fee payer takes precedence in feePayer(); only keep it on when Cavos is the choice.
     if (session !== "cavos") setUseCavosFeePayer(false);
@@ -210,7 +232,25 @@ export function Onboarding() {
       {error && <ErrorCallout title="That step did not complete" error={error} />}
 
       {p.step === 1 && (
-        <StepCard title="Choose a workspace" description="Each workspace keeps its own accounts, trusted recipients and history in this browser.">
+        <StepCard title="Before we start" description="Two quick questions. You can change both later in Settings.">
+          <div className="space-y-2">
+            <p className="text-sm font-medium">How familiar are you with crypto wallets?</p>
+            <div role="radiogroup" aria-label="Experience" className="grid gap-3 sm:grid-cols-2">
+              <Choice selected={experience === "new"} onSelect={() => setExperience("new")} icon={<Sprout className="size-4" aria-hidden />} title="I'm new to blockchain">
+                Sign in with Google or email, sensible defaults, and every step explained in plain words.
+              </Choice>
+              <Choice
+                selected={experience === "experienced"}
+                onSelect={() => setExperience("experienced")}
+                icon={<Wrench className="size-4" aria-hidden />}
+                title="I've used crypto wallets before"
+              >
+                Connect Freighter, xBull or another Stellar wallet, and see every option and technical detail.
+              </Choice>
+            </div>
+            <p className="text-xs text-muted-foreground">This changes defaults and explanations only. Every account gets the same protection.</p>
+          </div>
+          <p className="text-sm font-medium">What is the account for?</p>
           <div role="radiogroup" aria-label="Workspace" className="grid gap-3 sm:grid-cols-2">
             {(
               [
@@ -223,8 +263,15 @@ export function Onboarding() {
               </Choice>
             ))}
           </div>
-          <p className="text-sm text-muted-foreground">Family, DAO and AI Agent are templates only for now; they reuse the same policy engine.</p>
-          <Button onClick={() => go(2)}>Continue</Button>
+          <p className="text-sm text-muted-foreground">
+            {isNew
+              ? "Not sure? Choose Personal. Business adds team approvals and protected payments for suppliers."
+              : "Each workspace keeps its own accounts, trusted recipients and history in this browser. Family, DAO and AI Agent are templates only for now; they reuse the same policy engine."}
+          </p>
+          <Button onClick={() => go(2)} disabled={!experience}>
+            Continue
+          </Button>
+          {!experience && <p className="text-xs text-muted-foreground">Answer the first question to continue.</p>}
         </StepCard>
       )}
 
@@ -233,26 +280,40 @@ export function Onboarding() {
           title="Start a session"
           description="Signing in identifies you and pays network fees. It does not authorize spending: only the account's ML-DSA key can do that."
         >
-          <div role="radiogroup" aria-label="Session type" className="grid gap-3 md:grid-cols-3">
+          <NewcomerTip show={isNew}>
+            AegisQ creates a protected account for you on Stellar&apos;s test network (Testnet). Testnet coins are free and worth nothing, so nothing
+            here can cost real money. Signing in only gives you a small wallet that pays network fees. Then you choose a passphrase: it locks the
+            account&apos;s secret key inside this browser. Write it down; nobody can reset it.
+          </NewcomerTip>
+          <div role="radiogroup" aria-label="Session type" className={cn("grid gap-3", showWallet ? "md:grid-cols-3" : "md:grid-cols-2")}>
             <Choice
               selected={sessionKind === "cavos"}
               disabled={!cavos.configured}
               onSelect={() => setSessionKind("cavos")}
               icon={<User className="size-4" aria-hidden />}
               title="Cavos"
-              badge={cavos.configured ? undefined : <IntegrationStatusPill status="not_integrated" />}
+              badge={cavos.configured ? (isNew ? recommended : undefined) : <IntegrationStatusPill status="not_integrated" />}
             >
               {cavos.configured
                 ? "Sign in with Google or email and Cavos creates a Stellar wallet for you. It pays fees and can hold escrow roles."
                 : "Not configured on this server (NEXT_PUBLIC_CAVOS_APP_ID)."}
             </Choice>
-            <Choice selected={sessionKind === "wallet"} onSelect={() => setSessionKind("wallet")} icon={<Wallet className="size-4" aria-hidden />} title="External wallet">
-              Stellar Wallets Kit: Varial (Freighter), xBull, Lobstr, Albedo and others. Your wallet pays fees.
-            </Choice>
+            {showWallet && (
+              <Choice selected={sessionKind === "wallet"} onSelect={() => setSessionKind("wallet")} icon={<Wallet className="size-4" aria-hidden />} title="External wallet">
+                Stellar Wallets Kit: Varial (Freighter), xBull, Lobstr, Albedo and others. Your wallet pays fees.
+              </Choice>
+            )}
             <Choice selected={sessionKind === "local"} onSelect={() => setSessionKind("local")} icon={<KeyRound className="size-4" aria-hidden />} title="Local Testnet session">
-              A Friendbot-funded Testnet key in this browser that only pays fees.
+              {isNew
+                ? "No sign-in at all: a free test wallet is created in this browser and only pays fees."
+                : "A Friendbot-funded Testnet key in this browser that only pays fees."}
             </Choice>
           </div>
+          {!showWallet && (
+            <button type="button" className="text-sm text-muted-foreground underline underline-offset-4" onClick={() => setMoreSessions(true)}>
+              I already have a Stellar wallet (Freighter, xBull, Lobstr…)
+            </button>
+          )}
           <p className="text-sm text-muted-foreground">
             Either way, an encrypted key vault in this browser holds the ML-DSA key. The session key or wallet signs transaction envelopes and pays
             fees; it cannot move protected funds.
@@ -395,12 +456,16 @@ export function Onboarding() {
 
       {p.step === 3 && (
         <StepCard title="Security mode" description="This decides which signatures the account will require for every payment and every administrative change.">
+          <NewcomerTip show={isNew}>
+            Choose <strong>Quantum</strong> if you are unsure. Your account then only accepts a new kind of signature (ML-DSA) that quantum computers
+            are not expected to break. Hybrid also asks for your fingerprint or face (a passkey) for every payment.
+          </NewcomerTip>
           <div role="radiogroup" aria-label="Security mode" className="grid gap-3 md:grid-cols-3">
             <Choice selected={false} disabled icon={<KeyRound className="size-4" aria-hidden />} title="Standard" badge={<span className="rounded-md border px-1.5 py-0.5 text-[0.7rem] font-medium text-muted-foreground">Off by design</span>}>
               Passkey only. Not offered: a passkey alone is a classical signature, so the account would lose its quantum protection. Want a passkey?
               Choose Hybrid.
             </Choice>
-            <Choice selected={mode === "quantum"} onSelect={() => update({ mode: "quantum" })} icon={<Atom className="size-4 text-quantum" aria-hidden />} title="Quantum">
+            <Choice selected={mode === "quantum"} onSelect={() => update({ mode: "quantum" })} icon={<Atom className="size-4 text-quantum" aria-hidden />} title="Quantum" badge={isNew ? recommended : undefined}>
               ML-DSA-65 signature required, verified natively on-chain (Protocol 30). There is no classical signer that can spend or change policy.
             </Choice>
             <Choice
@@ -436,6 +501,10 @@ export function Onboarding() {
             <UnlockForm />
           ) : (
             <>
+              <NewcomerTip show={isNew}>
+                This creates your account&apos;s secret key. It is stored encrypted in this browser and never shown. The &quot;fingerprint&quot; is a
+                short label of the public half; it is safe to share and helps you recognise your key later.
+              </NewcomerTip>
               {p.keyFingerprint && v?.pendingSeed ? (
                 <div className="rounded-lg border p-3 text-sm">
                   <p className="text-muted-foreground">Public-key fingerprint (SHA-256, first 16 bytes)</p>
@@ -523,6 +592,10 @@ export function Onboarding() {
 
       {p.step === 5 && (
         <StepCard title="Policy template" description="Written into the contract at deployment. Later changes need an ML-DSA signature and a higher version.">
+          <NewcomerTip show={isNew}>
+            These rules are written into the account itself. If someone tricks you, or steals the fee wallet, any payment that breaks them is refused by
+            the network, not just by this app.
+          </NewcomerTip>
           <div role="radiogroup" aria-label="Policy template" className="grid gap-3 sm:grid-cols-2">
             {policyTemplates.map((t) => (
               <Choice key={t.id} selected={p.template === t.id} onSelect={() => update({ template: t.id })} icon={t.id === "personal" ? <User className="size-4" aria-hidden /> : <Briefcase className="size-4" aria-hidden />} title={t.name}>
@@ -554,8 +627,12 @@ export function Onboarding() {
             <UnlockForm />
           ) : (
             <>
+              <NewcomerTip show={isNew}>
+                Think of a spare house key kept in a safe. Download the file and keep it outside this browser (a USB stick or a password manager). If
+                this browser is lost, the spare key can take over the account after a waiting period, and your normal key can stop it during that wait.
+              </NewcomerTip>
               <div role="radiogroup" aria-label="Recovery" className="grid gap-3 sm:grid-cols-2">
-                <Choice selected={recoveryChoice === "key"} onSelect={() => update({ recoveryChoice: "key" })} icon={<KeyRound className="size-4" aria-hidden />} title="Create a recovery key">
+                <Choice selected={recoveryChoice === "key"} onSelect={() => update({ recoveryChoice: "key" })} icon={<KeyRound className="size-4" aria-hidden />} title="Create a recovery key" badge={isNew ? recommended : undefined}>
                   Recommended. Losing this browser no longer loses the funds. No classical key is involved.
                 </Choice>
                 <Choice selected={recoveryChoice === "none"} onSelect={() => update({ recoveryChoice: "none" })} icon={<Atom className="size-4" aria-hidden />} title="No recovery key">
@@ -661,6 +738,10 @@ export function Onboarding() {
             <UnlockForm />
           ) : (
             <>
+              <NewcomerTip show={isNew}>
+                One click puts your account on Testnet, then AegisQ reads it back to check it was set up exactly as chosen. Its address starts with
+                &quot;C&quot; (a &quot;contract ID&quot;): that is where your protected coins will live.
+              </NewcomerTip>
               <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
                 <dt className="text-muted-foreground">Contract code (wasm sha256)</dt>
                 <dd className="font-mono text-xs break-all">{config.accountWasmHash}</dd>
@@ -750,6 +831,10 @@ export function Onboarding() {
 
       {p.step === 8 && p.contractId && (
         <StepCard title="Fund the protected account" description="Moves Testnet XLM from your fee payer (Cavos, wallet or local fee key) into the protected account. From then on, policies apply.">
+          <NewcomerTip show={isNew}>
+            Move some free test XLM from your sign-in wallet into the protected account. Only coins inside the protected account follow your rules.
+            Next, the dashboard&apos;s &quot;Getting started&quot; list walks you through a safe payment and a blocked scam.
+          </NewcomerTip>
           <div className="max-w-sm space-y-1.5">
             <Label htmlFor="fund">Amount (XLM)</Label>
             <Input id="fund" inputMode="decimal" className="font-mono" value={fundRaw} onChange={(e) => setFundRaw(e.target.value)} />

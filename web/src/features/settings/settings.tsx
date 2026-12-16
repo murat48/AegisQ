@@ -25,12 +25,14 @@ import { formatXlm } from "@/lib/domain/amount";
 import { destroyVault, encryptedBackup } from "@/lib/keys/keystore";
 import { networkInfo } from "@/lib/stellar/client";
 import { removeKey } from "@/lib/store/persistent";
+import { useExperience } from "@/lib/store/workspace";
 import { connectWallet, disconnectWallet } from "@/lib/wallet/wallets-kit";
 import { WalletBalance } from "@/components/shell/wallet-balance";
 import { CavosCard } from "./cavos-card";
 
 export function Settings() {
   const { theme, setTheme } = useTheme();
+  const [experience, setExperience] = useExperience();
   const { workspace, vault } = useAegis();
   const net = useQuery("network", networkInfo, { refreshMs: 60_000 });
   const [wipe, setWipe] = useState<null | "workspace" | "vault">(null);
@@ -102,14 +104,29 @@ export function Settings() {
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>Appearance</CardTitle>
+          <CardTitle>Appearance and guidance</CardTitle>
         </CardHeader>
-        <CardContent>
-          <Label htmlFor="theme">Theme</Label>
-          <select id="theme" className="mt-1 h-9 w-full max-w-xs rounded-lg border border-input bg-background px-2 text-sm" value={theme ?? "dark"} onChange={(e) => setTheme(e.target.value)}>
-            <option value="dark">Dark</option>
-            <option value="light">Light</option>
-          </select>
+        <CardContent className="space-y-4">
+          <div>
+            <Label htmlFor="theme">Theme</Label>
+            <select id="theme" className="mt-1 h-9 w-full max-w-xs rounded-lg border border-input bg-background px-2 text-sm" value={theme ?? "dark"} onChange={(e) => setTheme(e.target.value)}>
+              <option value="dark">Dark</option>
+              <option value="light">Light</option>
+            </select>
+          </div>
+          <div>
+            <Label htmlFor="experience">Experience with crypto wallets</Label>
+            <select
+              id="experience"
+              className="mt-1 h-9 w-full max-w-xs rounded-lg border border-input bg-background px-2 text-sm"
+              value={experience ?? "new"}
+              onChange={(e) => setExperience(e.target.value === "experienced" ? "experienced" : "new")}
+            >
+              <option value="new">New to blockchain: plain-language help</option>
+              <option value="experienced">Experienced: all options and details</option>
+            </select>
+            <p className="mt-1 text-xs text-muted-foreground">Changes defaults and explanations during setup. Protection is the same either way.</p>
+          </div>
         </CardContent>
       </Card>
       <Card>

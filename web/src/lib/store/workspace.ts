@@ -52,6 +52,16 @@ export function useWorkspaceId() {
   return usePersistent<WorkspaceId>("aegisq:workspace", "personal");
 }
 
+/**
+ * How much the user knows about crypto wallets. It changes defaults and how
+ * much is explained, never what the account enforces. Null until asked.
+ */
+export type Experience = "new" | "experienced";
+
+export function useExperience() {
+  return usePersistent<Experience | null>("aegisq:experience", null);
+}
+
 export function useAccounts(ws: WorkspaceId) {
   return usePersistent<ProtectedAccountRef[]>(k(ws, "accounts"), EMPTY);
 }

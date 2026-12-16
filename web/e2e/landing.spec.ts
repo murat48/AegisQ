@@ -37,7 +37,8 @@ test.describe("landing", () => {
 
   test("onboarding first step", async ({ page }) => {
     await page.goto("/onboarding");
-    await expect(page.getByRole("button", { name: "Continue" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeDisabled();
+    await expect(page.getByRole("radio", { name: /I'm new to blockchain/ })).toBeVisible();
     await shot(page, "onboarding-workspace", false);
   });
 });
