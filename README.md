@@ -13,18 +13,46 @@ A post-quantum recovery key protects against losing the account key.
 
 ![Dashboard](docs/screenshots/app-dashboard.png)
 
-## Why
+**Contents:** [Try it in five minutes](#try-it-in-five-minutes) · [How it works](#how-it-works) · [Use cases](#use-cases) · [What is verified](#what-is-built-and-verified-on-testnet) · [FAQ](#faq) · [Architecture](#architecture) · [Run it locally](#run-it) · [Honest limits](#honest-limits)
 
-Stellar accounts are secured by Ed25519 keys. A large enough quantum computer would break Ed25519. Separately, a valid signature from a phished user still sends money to a scammer.
+## Try it in five minutes
 
-AegisQ addresses both:
+Everything runs on Stellar Testnet, where coins are free and worth nothing. You need a desktop browser; no wallet extension is required.
 
-1. **Post-quantum authorization.** Funds move only with an ML-DSA-65 signature. No classical signer exists that could take over: no admin key and no upgrade path.
-2. **A signature is necessary but not sufficient.** After the signature verifies, `__check_auth` enforces policy:
-   - only allow-listed token transfers;
-   - no recipient with a live HIGH/CRITICAL attestation;
-   - per-transaction, daily and USD limits;
-   - above the per-transaction limit, approvals of the exact intent hash.
+1. **Open** https://aegis-three-ashy.vercel.app and choose **Launch app**.
+2. **Answer the first question.** *I'm new to blockchain* gives you Google or email sign-in (Cavos), sensible defaults and a plain-language note on every step. *I've used crypto wallets before* shows every option, including Freighter, xBull and other Stellar wallets. Protection is the same either way.
+3. **Set up the account** (about two minutes). Pick a session, choose a vault passphrase, generate the ML-DSA key and a recovery key, then **Deploy protected account**. The app reads the account back from the ledger and checks its code hash and key before it calls it protected. Fund it with Testnet XLM in the last step.
+4. **Follow "Getting started" on the dashboard.** It ticks off each step from the account's live state.
+   - *Send a normal payment:* 1 XLM to a prepared test recipient. It goes through, signed with ML-DSA.
+   - *Watch a scam payment get blocked:* 1 XLM to a prepared "malicious" test address. The scanner warns you first. **Record on-chain rejection** then submits it anyway with a valid ML-DSA signature, and the account contract refuses it on-chain with `RecipientBlocked (#4)`.
+   - *Set your own limits* and *make sure you can get back in* (recovery key).
+   - Also try a payment above the per-payment limit (100 XLM on Personal): the contract refuses it directly (`ApprovalRequired (#5)`); with approvers set, it becomes a request instead.
+5. **Optional:** add approvers on **Policies**, open a request from **Scan & send**, and approve it from a second browser. The approver finds the request under **Approvals → Waiting for your approval** without the contract ID.
+
+![Choosing an experience level](docs/screenshots/onboarding-experience.png)
+
+## How it works
+
+In plain words:
+
+- **Your account is a small program on Stellar.** Instead of an ordinary account guarded by one classical key, AegisQ deploys a smart account for you. It accepts a payment only when an **ML-DSA-65** signature checks out on-chain. ML-DSA is the NIST post-quantum signature standard; Stellar Protocol 30 verifies it natively.
+- **A valid signature is necessary but not enough.** Before any transfer, the account itself checks its rules: the asset is allowed, the recipient is not on the scam registry, and the amount is within the per-payment, daily and USD limits. Above the per-payment limit, a set of approvers must approve that exact payment first. These checks run on-chain, so they hold even if someone bypasses this app.
+- **Your keys stay with you.** The ML-DSA key is created in your browser and stored encrypted with your passphrase. The session wallet (Cavos, Freighter or a local Testnet key) only pays network fees and cannot move protected funds.
+- **Losing a device is survivable.** An optional offline recovery key can take over after a waiting period of your choice, during which your current key can cancel.
+
+## Use cases
+
+**Personal: a payment that cannot go to a scammer.** The scanner explains every risk before you sign. The decisive check happens in the contract: this payment carries a valid ML-DSA signature and is still refused on-chain.
+
+![Scan & send refusing a payment to an attested malicious address](docs/screenshots/app-scanner-blocked.png)
+
+**Business: large payments need several people.** Set approvers and a threshold (for example 2 of 3) on Policies. A payment above the limit becomes a request. Each approver signs the request's intent hash with their own wallet, and the owner executes it with ML-DSA; at that moment the contract re-checks the registry, freeze, expiry and the daily limit. Approvers see what waits for them in the Approval center, found from the chain. With ZK private approvals, a group can approve without revealing which member signed.
+
+![Approval center: the approver inbox and a request ready to execute](docs/screenshots/app-approvals-ready.png)
+
+**Protected payments: pay a supplier on delivery.** A Trustless Work escrow holds USDC until the work is approved. Funding is an ML-DSA-signed transfer from the protected account, so every limit applies. After funding, release or dispute and refund follow the escrow's roles. Each payment has its own escrow; only that amount is locked. A 5 USDC escrow was funded, delivered, approved and released on the live site ([evidence](docs/testnet-results.md#trustless-work-escrow-protected-payments)).
+
+**Recovery: a lost browser is not lost money.** The recovery key starts a timelocked key replacement. If the recovery key was stolen instead, the owner sees the pending recovery on Account security and cancels it with the current key.
 
 ## What is built and verified on Testnet
 
@@ -46,6 +74,24 @@ AegisQ addresses both:
 > No funds leave the account, and no key, policy, passkey or recovery setting changes, without an ML-DSA-65 authorization.
 
 Classical parts (guardian, approvers, fee payer, passkey, ZK proofs, oracle, registry) can only **add** requirements or **deny** actions. They can never authorize spending on their own. A unit test grants every classical party auth and calls each privileged entry point; every call fails and the state is unchanged. Details: [THREAT_MODEL.md](docs/THREAT_MODEL.md).
+
+## FAQ
+
+**Is this real money?** No. Everything runs on Stellar Testnet, and the app refuses any other network.
+
+**Why does the app ask for my passphrase again after a reload?** The decrypted key lives only in memory. A reload, a closed tab or a new deployment of the site locks the vault again. This is deliberate.
+
+**Where is my key?** In this browser's storage, encrypted with your passphrase (AES-256-GCM, key derived with PBKDF2-SHA256). Each site address has its own storage, so an account created on `localhost` is not available on the hosted site, and the reverse. From another browser you can add the account by its contract ID as watch-only, or take it over with the recovery key.
+
+**What is the contract ID?** The address of your protected account. It starts with `C` and is shown on the Dashboard and the Wallet page. Your session wallet's address starts with `G`; it pays fees and is not protected by AegisQ.
+
+**Why can't I execute an approved payment?** Only the owner's ML-DSA key can execute, so use the browser that created the account and unlock the vault. Under the request, the Approval center says which condition is missing.
+
+**"Wallet did not sign with the connected address"?** The wallet signed with a different account than the one connected in AegisQ, or on another network. Select the connected account in the wallet (or disconnect and reconnect in Settings), and keep the wallet on Testnet.
+
+**Does Cavos protect my funds?** No. Cavos gives you a Stellar wallet through Google or email sign-in. AegisQ uses it as the fee payer and as an escrow role holder. Protected funds are the ones held by the protected account.
+
+**Why is "Standard" (passkey only) mode off?** A passkey is a classical signature (secp256r1), so a passkey-only account would lose its quantum protection. Hybrid mode requires a passkey **and** ML-DSA.
 
 ## Architecture
 
@@ -85,6 +131,9 @@ Each user deploys their own protected account from the reviewed wasm hash during
 
 ## Run it
 
+To run your own copy instead of the hosted demo:
+
+
 Requirements:
 - Node 24;
 - for the contracts: Rust 1.96 with `wasm32v1-none` and stellar CLI 30.
@@ -98,10 +147,11 @@ npm run dev                     # http://localhost:3000 → "Launch app" → set
 ```
 
 Onboarding:
-1. Creates an encrypted vault and a Friendbot-funded fee key, or connects a wallet.
-2. Generates an ML-DSA-65 key and an offline recovery key.
-3. Deploys your protected account and verifies it on-chain.
-4. Funds it.
+1. Asks whether you are new to crypto wallets. This changes defaults and explanations only.
+2. Creates an encrypted vault and a session: Cavos, a wallet, or a Friendbot-funded local fee key.
+3. Generates an ML-DSA-65 key and an offline recovery key.
+4. Deploys your protected account and verifies it on-chain.
+5. Funds it.
 
 Then you can use Scan & send, Policies, Approvals and Protected payments. Details: [web/README.md](web/README.md).
 
