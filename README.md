@@ -7,6 +7,8 @@
 
 A post-quantum recovery key protects against losing the account key.
 
+**Live demo (Stellar Testnet):** https://aegis-three-ashy.vercel.app. Keys are generated in your browser and stay there, in an encrypted vault.
+
 > **Stellar Testnet only.** Nothing is deployed to Mainnet. The contracts are **not audited**. See the [threat model](docs/THREAT_MODEL.md) for what is and isn't protected.
 
 ![Dashboard](docs/screenshots/app-dashboard.png)

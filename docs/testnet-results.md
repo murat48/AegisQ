@@ -226,7 +226,7 @@ The funding transaction is the AegisQ-controlled step. Its auth entry is `addres
 
 The other steps cost 6,852 to 15,341 stroops each, and each deploy 340,431. No limit was approached.
 
-**Manual run on the hosted Vercel deployment** (2026-12-16, a Personal-workspace account created on the deployed app; not an E2E run):
+**Manual run on the hosted deployment** (https://aegis-three-ashy.vercel.app, 2026-12-16, a Personal-workspace account created on the deployed app; not an E2E run):
 - Protected account `CCAYRWVNZGVHC7PO4PEM7XYJSDS6LGKHTJTOJXX3HVN3UDZDPNJHQHRI`. Its wasm sha256 is `1b4fa4c2…a7b9a6`, the reviewed code v5.
 - The session fee key `GC5QJCF2…NICHS2Q` held the approver and release-signer roles; the account's guardian key `GDAQWIZA…DRSWO` was the dispute resolver.
 - 5 USDC escrow `CAWBDAR7P4E5ZRMNZ2ZAEMXKM3OHANSBQZLCHLUR7Z7S26QQYANIZXLS`: deploy [ed653491…](https://stellar.expert/explorer/testnet/tx/ed653491e7d0867bc84997fae2b12dd6e2128c49aeaaf0544780117cc31cf7ef) → **ML-DSA-signed funding** [cb6155ef…](https://stellar.expert/explorer/testnet/tx/cb6155ef769e21bd3b24fab55e53242cb81040cd0ed8ed3ed83bca53acb93618) (USDC `transfer` from the protected account to the escrow) → delivered [e9d83074…](https://stellar.expert/explorer/testnet/tx/e9d830749d291db6d9c8789fb19af778ac9a19eda18d3232e75089635f3378f6) → approved [9734d2a8…](https://stellar.expert/explorer/testnet/tx/9734d2a8c7a4b1b95a80aee2669252bac39589cd3b3287833191625df4ff7aa3) → released [5ab3695b…](https://stellar.expert/explorer/testnet/tx/5ab3695bb3302af99e2b40f1844481b5933c4ffd48106aaf5100c04cce1c68a7). All five are `successful` on Horizon.
