@@ -119,7 +119,7 @@ cd scripts && npm install && node demo-f.mjs > demo-f.json
 | Suite | Result |
 | --- | --- |
 | `cargo test` | 58 passed. Covers real ML-DSA-signed auth entries, real P-256 WebAuthn assertions, real snarkjs proofs, the quantum-boundary invariant and seeded fuzzing |
-| Vitest (`web`) | 109 passed |
+| Vitest (`web`) | 110 passed |
 | Playwright on live Testnet | 23 tests; last full run 22 passed, the one failure (a recovery timing race) fixed and its 11 journeys re-run green. The journeys cover onboarding, scan & send, scam block, approvals, Reflector limit, escrow, USDC, ZK approval, recovery and layout |
 
 ## Measured costs (Testnet)

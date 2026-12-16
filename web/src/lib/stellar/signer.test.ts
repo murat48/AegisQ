@@ -35,7 +35,14 @@ describe("wallet signature check", () => {
 
   it("refuses a signature from a different key", () => {
     const t = tx();
-    expect(() => checkWalletSignature(t, signedXdr(t, other), wallet.publicKey())).toThrow(/did not sign/);
+    expect(() => checkWalletSignature(t, signedXdr(t, other), wallet.publicKey())).toThrow(/did not sign.*another account/);
+  });
+
+  it("names the network when the connected key signed for another network", () => {
+    const t = tx();
+    const onMainnet = TransactionBuilder.fromXDR(t.toXDR(), Networks.PUBLIC) as Transaction;
+    onMainnet.sign(wallet);
+    expect(() => checkWalletSignature(t, onMainnet.toXDR(), wallet.publicKey())).toThrow(/did not sign.*Switch the wallet to Stellar Testnet/);
   });
 
   it("refuses an unsigned return", () => {

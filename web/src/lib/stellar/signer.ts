@@ -57,7 +57,17 @@ export function checkWalletSignature(original: Transaction, signedXdr: string, p
   }
   const kp = Keypair.fromPublicKey(publicKey);
   const ok = signed.signatures.some((s) => sameBytes(s.hint.toBytes(), kp.signatureHint()) && kp.verify(signed.hash(), s.signature));
-  if (!ok) throw new Error("Wallet did not sign with the connected address.");
+  if (!ok) {
+    const short = `${publicKey.slice(0, 4)}…${publicKey.slice(-4)}`;
+    const fromConnected = signed.signatures.some((s) => sameBytes(s.hint.toBytes(), kp.signatureHint()));
+    throw new Error(
+      fromConnected
+        ? `Wallet did not sign with the connected address for Testnet: the signature from ${short} does not verify. Switch the wallet to Stellar Testnet and try again.`
+        : signed.signatures.length
+          ? `Wallet did not sign with the connected address (${short}): it signed with another account. Select ${short} in the wallet, or disconnect and reconnect it in Settings.`
+          : "Wallet did not sign with the connected address: it returned no signature.",
+    );
+  }
   return signed;
 }
 
