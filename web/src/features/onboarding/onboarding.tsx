@@ -134,6 +134,15 @@ export function Onboarding() {
 
   const update = (patch: Partial<OnboardingProgress>) => setP((prev) => ({ ...prev, ...patch }));
   const go = (step: number) => update({ step });
+  /** A locked vault must not trap the user on a step: unlock, or go back. */
+  const lockedStep = (back: number) => (
+    <div className="max-w-md space-y-3">
+      <UnlockForm />
+      <Button variant="outline" onClick={() => go(back)}>
+        Back
+      </Button>
+    </div>
+  );
   // Newcomers and personal accounts default to Cavos (social sign-in, no wallet to install) when it is configured.
   const sessionKind =
     p.session ?? (walletSession ? "wallet" : (isNew || workspace === "personal") && cavos.configured ? "cavos" : "local");
@@ -391,14 +400,17 @@ export function Onboarding() {
                 <Input id="pb" type="password" autoComplete="new-password" value={pass.b} onChange={(e) => setPass({ ...pass, b: e.target.value })} />
               </div>
               <p className="text-xs text-muted-foreground">There is no reset. If you forget it, keys in this browser cannot be recovered.</p>
-              <Button type="submit" disabled={busy !== null || pass.a.length < MIN_PASSPHRASE}>
-                {busy === "vault" ? (sessionKind === "local" ? "Creating vault and funding Testnet fee key…" : "Creating vault…") : "Create vault"}
-              </Button>
+              <div className="flex gap-2">
+                <Button type="button" variant="outline" onClick={() => go(1)}>
+                  Back
+                </Button>
+                <Button type="submit" disabled={busy !== null || pass.a.length < MIN_PASSPHRASE}>
+                  {busy === "vault" ? (sessionKind === "local" ? "Creating vault and funding Testnet fee key…" : "Creating vault…") : "Create vault"}
+                </Button>
+              </div>
             </form>
           ) : !vault.unlocked ? (
-            <div className="max-w-md">
-              <UnlockForm />
-            </div>
+            lockedStep(1)
           ) : (
             <div className="space-y-3">
               <p className="flex items-center gap-2 text-sm text-success">
@@ -498,7 +510,7 @@ export function Onboarding() {
       {p.step === 4 && (
         <StepCard title="Create your ML-DSA-65 key" description="Generated and stored encrypted in this browser. The private key is never displayed or sent anywhere.">
           {!vault.unlocked ? (
-            <UnlockForm />
+            lockedStep(3)
           ) : (
             <>
               <NewcomerTip show={isNew}>
@@ -624,7 +636,7 @@ export function Onboarding() {
           description="A second ML-DSA-65 key that you keep offline. It can replace the account key, but only after a timelock during which your current key can cancel."
         >
           {!vault.unlocked ? (
-            <UnlockForm />
+            lockedStep(5)
           ) : (
             <>
               <NewcomerTip show={isNew}>
@@ -735,7 +747,7 @@ export function Onboarding() {
       {p.step === 7 && (
         <StepCard title="Deploy and verify" description="Deploys the reviewed protected-account code with your public key, then reads it back from the ledger.">
           {!vault.unlocked ? (
-            <UnlockForm />
+            lockedStep(6)
           ) : (
             <>
               <NewcomerTip show={isNew}>

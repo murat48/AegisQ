@@ -41,4 +41,22 @@ test.describe("landing", () => {
     await expect(page.getByRole("radio", { name: /I'm new to blockchain/ })).toBeVisible();
     await shot(page, "onboarding-workspace", false);
   });
+
+  test("onboarding: a locked vault never traps you on a step", async ({ page }) => {
+    await page.goto("/onboarding");
+    await page.getByRole("radio", { name: /I've used crypto wallets before/ }).click();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    // Before the vault exists, Back is next to Create vault.
+    await page.getByRole("radio", { name: /External wallet/ }).click();
+    await expect(page.getByRole("button", { name: "Back", exact: true })).toBeVisible();
+    await page.locator("#pa").fill("e2e-locked-passphrase");
+    await page.locator("#pb").fill("e2e-locked-passphrase");
+    await page.getByRole("button", { name: "Create vault" }).click();
+    await expect(page.getByText("Vault unlocked")).toBeVisible();
+    // A reload locks the vault; the step still offers Back.
+    await page.reload();
+    await expect(page.getByText(/Unlock it to sign/)).toBeVisible();
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await expect(page.getByText(/Step 1 of 8/)).toBeVisible();
+  });
 });
