@@ -200,9 +200,21 @@ test("approval journey: 2-of-2 distinct approvals, then ML-DSA execution of 20 X
   await expect(card.getByRole("button", { name: /^Approve as/ })).toBeDisabled();
   await expect(card.getByText(/already approved this request/)).toBeVisible();
 
-  await page.locator("#act-as").selectOption(approverKey);
-  await card.getByRole("button", { name: /^Approve as/ }).click();
+  // Second approval from the approver inbox: found on-chain from the req_new event, no contract ID entered.
+  const inbox = page.getByTestId("approver-inbox");
+  const found = inbox.getByTestId("inbox-item").filter({ has: page.getByRole("button", { name: /^Approve as Testnet approver/ }) });
+  await expect(found).toHaveCount(1, { timeout: CHAIN });
+  const [acct, reqId] = await Promise.all([found.getAttribute("data-account"), found.getAttribute("data-request")]);
+  const item = inbox.locator(`[data-testid="inbox-item"][data-account="${acct}"][data-request="${reqId}"]`);
+  // The inbox polls every 30 s, so it can still show the state before the first approval.
+  await expect(item).toContainText("1 of 2 approvals", { timeout: CHAIN });
+  await expect(item).toContainText("Approved by");
+  await item.getByRole("button", { name: /^Approve as Testnet approver/ }).click();
+  await expect(item.getByText("Approved:")).toBeVisible({ timeout: CHAIN });
   await expect(card.getByText("2 of 2 required")).toBeVisible({ timeout: CHAIN });
+  // Listed for both approvers now, with nothing left to approve.
+  await expect(item.getByRole("button", { name: /^Approve as/ })).toHaveCount(0, { timeout: CHAIN });
+  void approverKey;
   await expect(card.getByText("Ready to execute")).toBeVisible();
   await shot(page, "app-approvals-ready");
 

@@ -32,7 +32,7 @@ AegisQ addresses both:
 | --- | --- | --- |
 | **ML-DSA-65 account** | `__check_auth` calls `env.crypto().ml_dsa_65_verify` over `"AEGISQ-AUTH-V1" ‖ account ‖ Soroban payload`; signatures are made in the browser (`@noble/post-quantum`) | Demo A [6064d943…](https://stellar.expert/explorer/testnet/tx/6064d943f0ca23e08eddf6a15b4cd063aaaa711e9ad2b28fadf954afd488d5c8): 4.6 KB tx, 4.1M instructions (1% of limit), fee 0.0027 XLM |
 | **Scam firewall** | On-chain security registry, checked inside `__check_auth`; a valid signature cannot override it | Demo B [dc0651dd…](https://stellar.expert/explorer/testnet/tx/dc0651dddcbd80245efdf46210fd4853846a5478616ab2fc977d75318f2b588b): rejected on-chain, `RecipientBlocked (#4)` |
-| **Approval manager** | Above `max_per_tx`: request (ML-DSA), then distinct approvers sign the intent hash, then execute (ML-DSA) | Web E2E; see [STATUS](docs/STATUS.md) |
+| **Approval manager** | Above `max_per_tx`: request (ML-DSA), then distinct approvers sign the intent hash, then execute (ML-DSA). Approvers find their requests without the contract ID | Web E2E; see [STATUS](docs/STATUS.md) |
 | **Hybrid mode** | Passkey (WebAuthn P-256) **AND** ML-DSA over the same payload; the passkey never replaces ML-DSA | [d18767a0…](https://stellar.expert/explorer/testnet/tx/d18767a08549b4ce03b80e27b7c7acddb36a9121aa8911ed4d9d27eed3c1d15b) |
 | **Reflector USD limit** | `__check_auth` reads the live Reflector price; above the USD threshold, approval is required. A missing or stale price fails closed | Demo D [641cd6ba…](https://stellar.expert/explorer/testnet/tx/641cd6ba996d85c7573b42c3b09567a21ec7dbddf3a55e7c1c22b641bab7470a) |
 | **Recovery key** (v5) | Offline ML-DSA recovery key and an owner-chosen timelock; the current key can cancel during it | Two-browser E2E: begin, owner cancel, begin, finish, pay with the recovered key ([results](docs/testnet-results.md#recovery-key-account-code-v5)) |
@@ -119,7 +119,7 @@ cd scripts && npm install && node demo-f.mjs > demo-f.json
 | Suite | Result |
 | --- | --- |
 | `cargo test` | 58 passed. Covers real ML-DSA-signed auth entries, real P-256 WebAuthn assertions, real snarkjs proofs, the quantum-boundary invariant and seeded fuzzing |
-| Vitest (`web`) | 110 passed |
+| Vitest (`web`) | 117 passed |
 | Playwright on live Testnet | 23 tests; last full run 22 passed, the one failure (a recovery timing race) fixed and its 11 journeys re-run green. The journeys cover onboarding, scan & send, scam block, approvals, Reflector limit, escrow, USDC, ZK approval, recovery and layout |
 
 ## Measured costs (Testnet)

@@ -67,7 +67,7 @@ export function ApprovalTimeline({ steps }: { steps: { label: string; state: Ste
 
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
-function errorText(e: unknown): string {
+export function errorText(e: unknown): string {
   if (e instanceof ChainError && e.contractError) {
     const c = contractErrors[e.contractError];
     if (c) return `#${e.contractError} ${c.name}: ${c.meaning}`;
@@ -122,7 +122,7 @@ export function Approvals({ account, state }: { account: ProtectedAccountRef; st
   const now = useNow();
   const v2 = state.codeVersion >= 2;
   const reqs = useQuery(v2 ? `requests:${account.contractId}` : null, () => listRequests(account.contractId), { refreshMs: 15_000 });
-  const events = useQuery(v2 ? `activity:${account.contractId}` : null, () => ledgerActivity(account.contractId), { refreshMs: 60_000 });
+  const events = useQuery(v2 ? `request-events:${account.contractId}` : null, () => ledgerActivity(account.contractId, { transfers: false }), { refreshMs: 60_000 });
   const [actAs, setActAs] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [results, setResults] = useState<Record<number, { tx?: SubmittedTx; error?: string }>>({});

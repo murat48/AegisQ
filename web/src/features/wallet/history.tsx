@@ -26,7 +26,10 @@ export function TransferHistory({ accountId }: { accountId: string }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>Ledger events since ledger {q.data.oldestLedger.toLocaleString()} (RPC retention ~7 days)</span>
+        <span>
+          Ledger events since ledger {q.data.oldestLedger.toLocaleString()} (RPC retention ~7 days)
+          {q.data.partial ? ". Some ledger ranges could not be read, so older entries may be missing." : ""}
+        </span>
         <Freshness at={q.updatedAt} />
       </div>
       {hidden.length > 0 && (
