@@ -307,6 +307,23 @@ export function Approvals({ account, state }: { account: ProtectedAccountRef; st
                           </Button>
                         </div>
                       )}
+                      {st.open && (
+                        <div className="text-xs text-muted-foreground" data-testid="execute-hint">
+                          {!st.executable ? (
+                            <p>Execute unlocks at {threshold} distinct approval{threshold === 1 ? "" : "s"} from the policy&apos;s approvers ({st.validApprovals} so far).</p>
+                          ) : !vault.unlocked ? (
+                            <div className="space-y-2">
+                              <p>Approved. Unlock the vault to execute with this account&apos;s ML-DSA key.</p>
+                              <UnlockForm compact />
+                            </div>
+                          ) : !seed ? (
+                            <p className="text-warning">
+                              Approved, but this browser does not hold this account&apos;s ML-DSA key (it was added by contract ID, or created in another browser
+                              or on another site address). Open the Approval center where the account was created to execute.
+                            </p>
+                          ) : null}
+                        </div>
+                      )}
                       {st.open && r.intentVerified && (
                         <PrivateApprove
                           account={account}
