@@ -62,6 +62,12 @@ test("personal journey: onboard, deploy, verify, fund", async () => {
   await shot(page, "onboarding-session", false);
   await page.getByRole("button", { name: "Continue", exact: true }).click();
 
+  // Newcomers get the four-step quick flow; this journey needs the 2-minute timelock, so it customizes.
+  await expect(page.getByText(/Step 3 of 4: Create account/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create my keys" })).toBeVisible();
+  await shot(page, "onboarding-quick", false);
+  await page.getByRole("button", { name: "Customize settings" }).click();
+  await expect(page.getByText(/Step 3 of 8: Security mode/)).toBeVisible();
   await shot(page, "onboarding-security-mode", false);
   await page.getByRole("button", { name: "Continue with Quantum" }).click();
 
@@ -540,7 +546,9 @@ test("recovery: a second browser with only the recovery seed takes over after th
   await b.getByLabel("Amount (XLM, up to 7 decimals)").filter({ visible: true }).fill("2");
   await b.getByRole("button", { name: "Scan transaction" }).click();
   await expect(b.getByText("Scan result")).toBeVisible({ timeout: CHAIN });
-  await b.getByText("I confirmed this new recipient through a channel I trust.").click();
+  // The account already paid SAFE this week, so the scan may not treat it as a new recipient any more.
+  const bAck = b.getByText("I confirmed this new recipient through a channel I trust.");
+  if (await bAck.isVisible()) await bAck.click();
   await b.getByRole("button", { name: /Sign with ML-DSA and send/ }).click();
   await expect(b.getByRole("link", { name: "View balance" })).toBeVisible({ timeout: CHAIN });
   console.log("pay with recovered key", await b.locator('a[href*="/tx/"]').evaluateAll((as) => as.map((x) => (x as HTMLAnchorElement).href)));

@@ -15,18 +15,20 @@ test("personal workspace: create a second protected account in the same browser"
   const page = await browser.newPage({ viewport: VIEWPORTS.desktop, colorScheme: "dark" });
   const continueBtn = () => page.getByRole("button", { name: "Continue", exact: true });
 
-  async function keyPolicyRecoveryDeploy(): Promise<string> {
-    await page.getByRole("button", { name: "Continue with Quantum" }).click();
-    await page.getByRole("button", { name: "Generate key" }).click();
-    await expect(page.getByText("Public-key fingerprint")).toBeVisible({ timeout: CHAIN });
-    await continueBtn().click();
-    await continueBtn().click();
-    await page.getByRole("radio", { name: /No recovery key/ }).click();
-    await page.getByRole("checkbox").click();
-    await continueBtn().click();
-    await expect(page.getByRole("button", { name: "Deploy protected account" })).toBeVisible();
+  // The newcomer quick flow: keys, recovery key and deployment on one screen.
+  async function quickCreate(): Promise<string> {
+    await expect(page.getByText(/Step 3 of 4: Create account/)).toBeVisible();
+    await page.getByRole("button", { name: "Create my keys" }).click();
+    await expect(page.getByText(/Keys created/)).toBeVisible({ timeout: CHAIN });
+    const confirm = page.getByRole("checkbox", { name: /I saved the recovery key offline/ });
+    await expect(confirm).toBeDisabled();
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download recovery key" }).click();
+    expect((await download).suggestedFilename()).toBe("aegisq-recovery-key.txt");
+    await expect(page.getByRole("button", { name: "Deploy protected account" })).toBeDisabled();
+    await confirm.click();
     await page.getByRole("button", { name: "Deploy protected account" }).click();
-    await expect(page.getByText(/Verified on-chain: code hash and ML-DSA key match/)).toBeVisible({ timeout: CHAIN });
+    await expect(page.getByText(/Verified on-chain: code hash and ML-DSA key match, recovery key set/)).toBeVisible({ timeout: CHAIN });
     return (await page.locator('code[aria-label^="Address C"]').first().getAttribute("aria-label"))!.replace("Address ", "");
   }
 
@@ -41,26 +43,28 @@ test("personal workspace: create a second protected account in the same browser"
   await expect(page.getByText("Vault unlocked")).toBeVisible({ timeout: CHAIN });
   await expect(continueBtn()).toBeEnabled({ timeout: CHAIN });
   await continueBtn().click();
-  const first = await keyPolicyRecoveryDeploy();
+  const first = await quickCreate();
   console.log("first account", first);
   await page.getByRole("button", { name: "Continue to funding" }).click();
+  await expect(page.getByText(/Step 4 of 4: Fund/)).toBeVisible();
   await page.getByRole("link", { name: "Skip for now" }).click();
   await expect(page).toHaveURL(/\/app$/);
 
   // Second account, reached the way a user would: the account menu (client-side, vault stays unlocked).
   await page.getByRole("button", { name: /Personal/ }).first().click();
   await page.getByRole("menuitem", { name: "Add or create account" }).click();
-  await expect(page.getByText(/Step 1 of 8/)).toBeVisible();
+  await expect(page.getByText(/Step 1 of 4/)).toBeVisible();
   await continueBtn().click();
   await expect(page.getByText("Vault unlocked")).toBeVisible();
   await continueBtn().click();
   await expect(page.getByText(/Verified on-chain/)).toHaveCount(0);
-  const second = await keyPolicyRecoveryDeploy();
+  const second = await quickCreate();
   console.log("second account", second);
   expect(second).not.toBe(first);
 
   // Both are listed, both with their key in this browser.
   await page.getByRole("button", { name: "Continue to funding" }).click();
+  await expect(page.getByText(/Step 4 of 4: Fund/)).toBeVisible();
   await page.getByRole("link", { name: "Skip for now" }).click();
   await expect(page).toHaveURL(/\/app$/);
   await page.getByRole("button", { name: /Personal/ }).first().click();

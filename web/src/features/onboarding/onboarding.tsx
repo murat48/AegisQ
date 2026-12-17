@@ -57,6 +57,8 @@ interface OnboardingProgress {
   recoveryDelay?: number;
   /** The user confirmed the recovery seed is stored offline. */
   recoverySaved?: boolean;
+  /** A newcomer chose to see every setting (the full 8-step flow). */
+  custom?: boolean;
 }
 
 const hexOf = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
@@ -64,6 +66,13 @@ const bytesOf = (h: string) => Uint8Array.from(h.match(/../g) ?? [], (x) => pars
 
 const INITIAL: OnboardingProgress = { step: 1, template: "personal", ack: false };
 const STEPS = ["Workspace", "Session", "Security mode", "ML-DSA key", "Policy", "Recovery", "Deploy & verify", "Fund"];
+/** Newcomers: the same account in four steps. Step 3 creates the keys and deploys with the recommended settings; funding is step 8. */
+const QUICK_STEPS: { label: string; step: number }[] = [
+  { label: "Start", step: 1 },
+  { label: "Sign in", step: 2 },
+  { label: "Create account", step: 3 },
+  { label: "Fund", step: 8 },
+];
 
 function StepCard({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
   return (
@@ -131,6 +140,8 @@ export function Onboarding() {
   const [experience, setExperience] = useExperience();
   const isNew = experience === "new";
   const [moreSessions, setMoreSessions] = useState(false);
+  // Quick flow: the recovery file must be downloaded before it can be confirmed as saved.
+  const [recoveryDownloaded, setRecoveryDownloaded] = useState(false);
 
   const update = (patch: Partial<OnboardingProgress>) => setP((prev) => ({ ...prev, ...patch }));
   const go = (step: number) => update({ step });
@@ -178,7 +189,7 @@ export function Onboarding() {
   // step): without this, step 7 shows the old account as verified and never
   // offers a new deployment.
   useEffect(() => {
-    if (hydrated && p.verified && p.step < 7) startNew();
+    if (hydrated && p.verified && p.step <= 2) startNew();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, p.verified, p.step]);
 
@@ -191,6 +202,10 @@ export function Onboarding() {
   const recoveryDelay = p.recoveryDelay ?? DEFAULT_RECOVERY_DELAY;
   const recoverySeed = v?.pendingRecoverySeed;
   const recoveryReady = recoveryChoice === "none" || (!!p.recoveryFingerprint && !!recoverySeed && !!p.recoverySaved);
+  // Newcomers get four steps (steps 4-7 run as one screen at step 3), unless they asked to customize.
+  const quick = isNew && !p.custom && (p.step <= 3 || p.step === 8);
+  const labels = quick ? QUICK_STEPS.map((q) => q.label) : STEPS;
+  const position = quick ? Math.max(1, QUICK_STEPS.findIndex((q) => q.step >= p.step) + 1) : p.step;
 
   const addExisting = (
     <details className="text-sm">
@@ -223,15 +238,15 @@ export function Onboarding() {
       <div>
         <div className="mb-2 flex justify-between text-xs text-muted-foreground">
           <span>
-            Step {p.step} of {STEPS.length}: {STEPS[p.step - 1]}
+            Step {position} of {labels.length}: {labels[position - 1]}
           </span>
           <span className="capitalize">{workspace} workspace · progress saved in this browser</span>
         </div>
-        <Progress value={(p.step / STEPS.length) * 100} aria-label="Onboarding progress" />
+        <Progress value={(position / labels.length) * 100} aria-label="Onboarding progress" />
         <ol className="mt-3 hidden flex-wrap gap-x-4 gap-y-1 text-xs md:flex">
-          {STEPS.map((s, i) => (
-            <li key={s} className={i + 1 === p.step ? "font-medium text-foreground" : i + 1 < p.step ? "text-success" : "text-muted-foreground"}>
-              {i + 1 < p.step && <CheckCircle2 className="mr-1 inline size-3" aria-hidden />}
+          {labels.map((s, i) => (
+            <li key={s} className={i + 1 === position ? "font-medium text-foreground" : i + 1 < position ? "text-success" : "text-muted-foreground"}>
+              {i + 1 < position && <CheckCircle2 className="mr-1 inline size-3" aria-hidden />}
               {s}
             </li>
           ))}
@@ -466,7 +481,9 @@ export function Onboarding() {
         </StepCard>
       )}
 
-      {p.step === 3 && (
+      {p.step === 3 && quick && quickCreate()}
+
+      {p.step === 3 && !quick && (
         <StepCard title="Security mode" description="This decides which signatures the account will require for every payment and every administrative change.">
           <NewcomerTip show={isNew}>
             Choose <strong>Quantum</strong> if you are unsure. Your account then only accepts a new kind of signature (ML-DSA) that quantum computers
@@ -800,29 +817,7 @@ export function Onboarding() {
                   {!p.contractId || !p.deployTx ? (
                     <Button
                       disabled={busy !== null || !v?.pendingSeed || !feePayer()}
-                      onClick={() =>
-                        run("deploy", async () => {
-                          const d = readVault();
-                          const fp = feePayer();
-                          if (!d.pendingSeed || !d.pendingGuardianSecret) throw new Error("Missing key material; go back to step 4.");
-                          if (!fp) throw new Error("No fee payer: connect your wallet or create a Testnet fee key in step 2.");
-                          if (recoveryChoice === "key" && !d.pendingRecoverySeed) throw new Error("Missing recovery key; go back to step 6.");
-                          const { contractId, tx } = await predictAndDeploy({
-                            feePayer: fp,
-                            publicKey: publicKeyFromSeed(d.pendingSeed),
-                            guardian: Keypair.fromSecret(d.pendingGuardianSecret).publicKey(),
-                            policy: { version: 1, allowedTokens: [config.xlmSacId], maxPerTx: tpl.maxPerTx, dailyLimit: tpl.dailyLimit, approvers: [], approvalThreshold: 0, usdLimit: null },
-                            passkey:
-                              mode === "hybrid" && p.passkey
-                                ? { credentialId: bytesOf(p.passkey.credentialId), publicKey: bytesOf(p.passkey.publicKey), rpIdHash: bytesOf(p.passkey.rpIdHash) }
-                                : null,
-                            recovery: recoveryChoice === "key" && d.pendingRecoverySeed ? { publicKey: publicKeyFromSeed(d.pendingRecoverySeed), delay: recoveryDelay } : null,
-                            onAddress: (id) => update({ contractId: id }),
-                          });
-                          update({ contractId, deployTx: tx.hash });
-                          await finalize(contractId, tx.hash);
-                        })
-                      }
+                      onClick={() => run("deploy", deployAccount)}
                     >
                       {busy === "deploy" ? <Loader2 className="animate-spin" aria-hidden /> : null}
                       {busy === "deploy" ? "Deploying on Testnet…" : p.contractId ? "Retry deployment" : "Deploy protected account"}
@@ -891,6 +886,166 @@ export function Onboarding() {
       )}
     </div>
   );
+
+
+  /** Deploys from the reviewed wasm with the chosen settings, then verifies it on-chain (finalize). */
+  async function deployAccount() {
+    const d = readVault();
+    const fp = feePayer();
+    if (!d.pendingSeed || !d.pendingGuardianSecret) throw new Error("Missing key material; go back to step 4.");
+    if (!fp) throw new Error("No fee payer: connect your wallet or create a Testnet fee key in step 2.");
+    if (recoveryChoice === "key" && !d.pendingRecoverySeed) throw new Error("Missing recovery key; go back to step 6.");
+    const { contractId, tx } = await predictAndDeploy({
+      feePayer: fp,
+      publicKey: publicKeyFromSeed(d.pendingSeed),
+      guardian: Keypair.fromSecret(d.pendingGuardianSecret).publicKey(),
+      policy: { version: 1, allowedTokens: [config.xlmSacId], maxPerTx: tpl.maxPerTx, dailyLimit: tpl.dailyLimit, approvers: [], approvalThreshold: 0, usdLimit: null },
+      passkey:
+        mode === "hybrid" && p.passkey
+          ? { credentialId: bytesOf(p.passkey.credentialId), publicKey: bytesOf(p.passkey.publicKey), rpIdHash: bytesOf(p.passkey.rpIdHash) }
+          : null,
+      recovery: recoveryChoice === "key" && d.pendingRecoverySeed ? { publicKey: publicKeyFromSeed(d.pendingRecoverySeed), delay: recoveryDelay } : null,
+      onAddress: (id) => update({ contractId: id }),
+    });
+    update({ contractId, deployTx: tx.hash });
+    await finalize(contractId, tx.hash);
+  }
+
+  /** Newcomers: keys, recovery key and deployment on one screen, with the recommended settings. */
+  function quickCreate() {
+    // After verification finalize() moves the keys out of "pending" into the account.
+    const keysReady = p.verified || (!!p.keyFingerprint && !!v?.pendingSeed && !!p.recoveryFingerprint && !!recoverySeed);
+    return (
+      <StepCard title="Create your protected account" description="One screen instead of five: your keys, a recovery key and the account itself, with the recommended settings.">
+        {!vault.unlocked ? (
+          lockedStep(2)
+        ) : (
+          <>
+            <NewcomerTip show>
+              We create a secret key for your account (stored encrypted in this browser, never shown) and a separate recovery key that you
+              download and keep offline. Then the account is put on Testnet and checked. You can change limits and add approvers later.
+            </NewcomerTip>
+            <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]" data-testid="quick-settings">
+              <dt className="text-muted-foreground">Security</dt>
+              <dd>Quantum (ML-DSA-65 signature on every payment)</dd>
+              <dt className="text-muted-foreground">Limits</dt>
+              <dd>
+                {tpl.name}: up to {formatXlm(tpl.maxPerTx)} per payment, {formatXlm(tpl.dailyLimit)} per day, XLM only
+              </dd>
+              <dt className="text-muted-foreground">Recovery</dt>
+              <dd>Recovery key, usable after a {formatDelay(DEFAULT_RECOVERY_DELAY)} waiting period you can cancel</dd>
+            </dl>
+            {!keysReady ? (
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" onClick={() => go(2)}>
+                  Back
+                </Button>
+                <Button
+                  disabled={busy !== null}
+                  onClick={() =>
+                    run("quick-keys", async () => {
+                      const seed = generateSeedHex();
+                      const recovery = generateSeedHex();
+                      const guardian = await createFundedTestnetKey();
+                      await updateVault((d) => ({ ...d, pendingSeed: seed, pendingGuardianSecret: guardian.secret(), pendingRecoverySeed: recovery }));
+                      setRecoveryDownloaded(false);
+                      update({
+                        mode: "quantum",
+                        recoveryChoice: "key",
+                        recoveryDelay: DEFAULT_RECOVERY_DELAY,
+                        keyFingerprint: await fingerprint(publicKeyFromSeed(seed)),
+                        recoveryFingerprint: await fingerprint(publicKeyFromSeed(recovery)),
+                        recoverySaved: false,
+                        ack: false,
+                      });
+                    })
+                  }
+                >
+                  {busy === "quick-keys" ? <Loader2 className="animate-spin" aria-hidden /> : <KeyRound aria-hidden />}
+                  {busy === "quick-keys" ? "Creating keys…" : "Create my keys"}
+                </Button>
+                <Button variant="link" onClick={() => update({ custom: true })}>
+                  Customize settings
+                </Button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <p className="flex items-center gap-2 text-sm text-success">
+                  <CheckCircle2 className="size-4" aria-hidden /> Keys created. Key fingerprint <span className="font-mono text-xs">{p.keyFingerprint}</span>
+                </p>
+                {!p.verified && (
+                  <>
+                    <div className="space-y-2 rounded-lg border p-3 text-sm">
+                      <p>Download your recovery key and keep it somewhere safe, away from this computer (a USB stick or a printout).</p>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          downloadText("aegisq-recovery-key.txt", recoveryKeyFile(recoverySeed!, p.recoveryFingerprint!, recoveryDelay));
+                          setRecoveryDownloaded(true);
+                        }}
+                      >
+                        Download recovery key
+                      </Button>
+                      <label className="flex items-start gap-2">
+                        <Checkbox
+                          disabled={!recoveryDownloaded && !p.recoverySaved}
+                          checked={!!p.recoverySaved && !!p.ack}
+                          onCheckedChange={(c) => update({ recoverySaved: c === true, ack: c === true })}
+                        />
+                        <span>
+                          I saved the recovery key offline, and I understand this is a Testnet account whose payments follow the limits above.
+                        </span>
+                      </label>
+                    </div>
+                  </>
+                )}
+                {p.contractId && (
+                  <div className="space-y-1 text-sm">
+                    <p className="text-muted-foreground">Account address</p>
+                    <FullAddress value={p.contractId} />
+                    {p.deployTx && (
+                      <p>
+                        Deployment: <TxHashLink hash={p.deployTx} />
+                      </p>
+                    )}
+                  </div>
+                )}
+                {p.verified ? (
+                  <div className="space-y-3">
+                    <p className="flex flex-wrap items-center gap-2 text-sm text-success">
+                      <CheckCircle2 className="size-4" aria-hidden /> Verified on-chain: code hash and ML-DSA key match, recovery key set.
+                      <SecurityModeBadge mode="quantum" verified />
+                    </p>
+                    <Button onClick={() => go(8)}>Continue to funding</Button>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {!p.contractId || !p.deployTx ? (
+                      <Button disabled={busy !== null || !p.recoverySaved || !p.ack || !feePayer()} onClick={() => run("deploy", deployAccount)}>
+                        {busy === "deploy" ? <Loader2 className="animate-spin" aria-hidden /> : null}
+                        {busy === "deploy" ? "Deploying on Testnet…" : p.contractId ? "Retry deployment" : "Deploy protected account"}
+                      </Button>
+                    ) : null}
+                    {p.contractId && (
+                      <Button variant="outline" disabled={busy !== null} onClick={() => run("verify", () => finalize(p.contractId!, p.deployTx))}>
+                        {busy === "verify" ? "Reading from ledger…" : "Check deployment status"}
+                      </Button>
+                    )}
+                    {!p.contractId && (
+                      <Button variant="link" disabled={busy !== null} onClick={() => update({ custom: true })}>
+                        Customize settings
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </StepCard>
+    );
+  }
 
   /** Reads the account back and only then marks it verified and moves the key. */
   async function finalize(contractId: string, deployTx?: string) {

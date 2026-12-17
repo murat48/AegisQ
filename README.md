@@ -21,7 +21,7 @@ Everything runs on Stellar Testnet, where coins are free and worth nothing. You 
 
 1. **Open** https://aegis-three-ashy.vercel.app and choose **Launch app**.
 2. **Answer the first question.** *I'm new to blockchain* gives you Google or email sign-in (Cavos), sensible defaults and a plain-language note on every step. *I've used crypto wallets before* shows every option, including Freighter, xBull and other Stellar wallets. Protection is the same either way.
-3. **Set up the account** (about two minutes). Pick a session, choose a vault passphrase, generate the ML-DSA key and a recovery key, then **Deploy protected account**. The app reads the account back from the ledger and checks its code hash and key before it calls it protected. Fund it with Testnet XLM in the last step.
+3. **Set up the account** (about two minutes). Newcomers get four steps: *Start*, *Sign in* (session and vault passphrase), *Create account* and *Fund*. **Create my keys** makes the ML-DSA key and a recovery key with recommended settings; download the recovery key, confirm, then **Deploy protected account**. *Customize settings* (and the experienced path) shows every option in eight steps: security mode, key, policy and recovery timelock. The app reads the account back from the ledger and checks its code hash and key before it calls it protected. Fund it with Testnet XLM in the last step.
 4. **Follow "Getting started" on the dashboard.** It ticks off each step from the account's live state.
    - *Send a normal payment:* 1 XLM to a prepared test recipient. It goes through, signed with ML-DSA.
    - *Watch a scam payment get blocked:* 1 XLM to a prepared "malicious" test address. The scanner warns you first. **Record on-chain rejection** then submits it anyway with a valid ML-DSA signature, and the account contract refuses it on-chain with `RecipientBlocked (#4)`.
@@ -147,7 +147,7 @@ npm run dev                     # http://localhost:3000 → "Launch app" → set
 ```
 
 Onboarding:
-1. Asks whether you are new to crypto wallets. This changes defaults and explanations only.
+1. Asks whether you are new to crypto wallets. This changes defaults, explanations and the number of steps (four for newcomers, eight with every option), not the protection.
 2. Creates an encrypted vault and a session: Cavos, a wallet, or a Friendbot-funded local fee key.
 3. Generates an ML-DSA-65 key and an offline recovery key.
 4. Deploys your protected account and verifies it on-chain.
