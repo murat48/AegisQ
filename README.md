@@ -13,7 +13,7 @@ A post-quantum recovery key protects against losing the account key.
 
 ![Dashboard](docs/screenshots/app-dashboard.png)
 
-**Contents:** [Try it in five minutes](#try-it-in-five-minutes) · [How it works](#how-it-works) · [Use cases](#use-cases) · [What is verified](#what-is-built-and-verified-on-testnet) · [FAQ](#faq) · [Architecture](#architecture) · [Run it locally](#run-it) · [Honest limits](#honest-limits)
+**Contents:** [Try it in five minutes](#try-it-in-five-minutes) · [How it works](#how-it-works) · [Use cases](#use-cases) · [What is verified](#what-is-built-and-verified-on-testnet) · [Ecosystem integrations](#ecosystem-integrations) · [FAQ](#faq) · [Architecture](#architecture) · [Run it locally](#run-it) · [Honest limits](#honest-limits)
 
 ## Try it in five minutes
 
@@ -93,6 +93,66 @@ Every link below opens the transaction on Stellar Expert (Testnet); all are succ
 
 Classical parts (guardian, approvers, fee payer, passkey, ZK proofs, oracle, registry) can only **add** requirements or **deny** actions. They can never authorize spending on their own. A unit test grants every classical party auth and calls each privileged entry point; every call fails and the state is unchanged. Details: [THREAT_MODEL.md](docs/THREAT_MODEL.md).
 
+## Ecosystem integrations
+
+AegisQ uses three of the hackathon's bonus tools (Reflector, Trustless Work, ZK on Soroban), a passkey smart-wallet mode, and two more ecosystem tools (Cavos, Stellar Wallets Kit). None of them can spend from the protected account: that always takes an ML-DSA-65 signature ([the quantum boundary](#the-quantum-boundary)).
+
+| Tool | Used for | Code | Testnet evidence |
+| --- | --- | --- | --- |
+| [Reflector](https://reflector.network/) | USD limit checked on-chain | [contracts/protected-account](contracts/protected-account/src/lib.rs) | Demo D [641cd6ba…](https://stellar.expert/explorer/testnet/tx/641cd6ba996d85c7573b42c3b09567a21ec7dbddf3a55e7c1c22b641bab7470a) |
+| [Trustless Work](https://docs.trustlesswork.com/) | Escrow for pay-on-delivery | [web/src/lib/escrow](web/src/lib/escrow) | [three runs, every tx linked](#trustless-work-escrow-on-chain-evidence) |
+| ZK on Soroban | Anonymous k-of-N approvers | [contracts/role-gate](contracts/role-gate), [zk](zk) | [d2b23a0b…](https://stellar.expert/explorer/testnet/tx/d2b23a0b7c363cc5e0136110ee63fd356ad1f3f6be88e02bec0a6edfd721e415) |
+| Passkey (smart wallet) | Hybrid mode: passkey **and** ML-DSA | [web/src/lib/keys/passkey.ts](web/src/lib/keys/passkey.ts) | [d18767a0…](https://stellar.expert/explorer/testnet/tx/d18767a08549b4ce03b80e27b7c7acddb36a9121aa8911ed4d9d27eed3c1d15b) |
+| [Cavos](https://docs.cavos.xyz/) | Google or email sign-in; fee payer | [web/src/lib/wallet/cavos.ts](web/src/lib/wallet/cavos.ts) | [5d162630…](https://stellar.expert/explorer/testnet/tx/5d162630d8e4c73e1b7a186b3ee1990a476408faa492a5c789615e9c0fd55ceb), [d1fe7e72…](https://stellar.expert/explorer/testnet/tx/d1fe7e72100c3d4ed235348859125251bf25b3074a52ddea614dd636333ae84d) |
+| [Stellar Wallets Kit](https://github.com/Creit-Tech/Stellar-Wallets-Kit) | Freighter, xBull, Lobstr and others as fee payer | [web/src/lib/wallet/wallets-kit.ts](web/src/lib/wallet/wallets-kit.ts) | Wallet E2E ([STATUS](docs/STATUS.md)) |
+
+### Reflector: a limit in dollars
+
+A token-amount limit drifts with the price; users think in dollars. With a USD limit in the policy, `__check_auth` reads `lastprice` from Reflector's Pulse CEX/DEX feed ([`CCYOZJCO…RN63`](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63)) for each direct transfer. Above the threshold the payment must go through approvals (`ApprovalRequired #5`). If the price is missing (`#22`) or older than 300 s (`#23`), the direct transfer is refused: an oracle outage never removes the limit. Scan & send shows the same USD value before signing (`quote_usd`), and USDC is valued through the feed's USDC price. The USD limit is optional and set on **Policies**.
+
+### Trustless Work: pay on delivery
+
+A single-release escrow holds USDC until the work is approved. The API key stays on the server (`/api/escrow/<action>`); the API returns unsigned transactions, and AegisQ decodes each one before signing: one call to the expected contract and function, the agreed amount, roles and asset, and a fee of at most 1 XLM. Funding is a plain USDC `transfer` from the protected account to the escrow, signed with ML-DSA, so every policy rule applies to it. See [every transaction](#trustless-work-escrow-on-chain-evidence).
+
+### ZK on Soroban: anonymous approvers
+
+Members of an approver group prove membership in a Poseidon Merkle tree without revealing which member they are. Proofs are Groth16, made in the browser with circom and snarkjs; the **role gate** contract ([`CBLEG4XC…NDO2`](https://stellar.expert/explorer/testnet/contract/CBLEG4XCWUM7KY7AG7JYOHFIB27EIB2O6E5QM7XHYL2U442WHRMENDO2)) verifies them on-chain with Soroban's BN254 host functions (`g1_msm`, `g1_add`, `pairing_check`) and burns each nullifier. After `k` distinct proofs it approves the payment as one policy approver. One verification costs about 28.7M instructions (7% of the limit). Details: [zk/README.md](zk/README.md).
+
+### Passkey: Hybrid mode
+
+The protected account is a Soroban smart wallet. In Hybrid mode it stores a WebAuthn P-256 passkey and requires **both** the passkey and the ML-DSA signature over the same payload, verified with `secp256r1_verify`. The passkey never replaces ML-DSA. AegisQ calls the browser's WebAuthn API directly; it does not use the Passkey Kit library.
+
+### Cavos: sign in without a wallet
+
+Newcomers sign in with Google or an emailed code. Cavos maps the login to a classic Stellar Testnet account whose key stays in the Cavos vault (an iframe on `vault.cavos.xyz`), never in AegisQ.
+
+```mermaid
+flowchart LR
+  U[User] -->|Google or email| CV[Cavos vault]
+  A[AegisQ] -->|unsigned tx| CV
+  CV -->|signed tx| CHK{same hash and valid signature?}
+  CHK -->|yes| RPC[Stellar Testnet]
+  CHK -->|no| X[refused]
+```
+
+- **What it does:** pays network fees (deploy, requests, approvals, escrow steps), funds the protected account, and can hold Trustless Work roles.
+- **What it cannot do:** move protected funds. The protected account accepts only ML-DSA.
+- **Check before submitting:** AegisQ accepts the vault's output only if it is the exact transaction it built (same hash: operations, auth, fee and footprint) with a valid signature from the account or its Cavos control key (`checkCavosSignature`, unit-tested).
+- **Configuration:** only the public app id (`NEXT_PUBLIC_CAVOS_APP_ID`); no Cavos secret is used.
+
+Manual run with a Google login, Cavos account [`GBPCTDKR…2T3L`](https://stellar.expert/explorer/testnet/account/GBPCTDKRZYJDYNK7CP3U3IXPHT62LQUYWISJOAJH7TFV5IKEYY6B2T3L):
+
+| Step | Transaction |
+| --- | --- |
+| Account created, reserves sponsored by Cavos | [5d162630…](https://stellar.expert/explorer/testnet/tx/5d162630d8e4c73e1b7a186b3ee1990a476408faa492a5c789615e9c0fd55ceb) |
+| Cavos-signed 5 XLM transfer into a protected account | [d1fe7e72…](https://stellar.expert/explorer/testnet/tx/d1fe7e72100c3d4ed235348859125251bf25b3074a52ddea614dd636333ae84d) |
+
+Limits: Cavos sign-in is not in the automated E2E suite (it needs a real login). Holding escrow roles with a Cavos account uses the same signer path but has not been run on Testnet. The Cavos device key is tied to the site's origin, so a device approved on one origin asks again on another.
+
+### Stellar Wallets Kit
+
+Experienced users connect Freighter, xBull, Lobstr or another Stellar wallet as the fee payer. As with Cavos, AegisQ checks that the wallet signed the exact transaction with the connected address and on Testnet before submitting.
+
 ## FAQ
 
 **Is this real money?** No. Everything runs on Stellar Testnet, and the app refuses any other network.
@@ -107,7 +167,7 @@ Classical parts (guardian, approvers, fee payer, passkey, ZK proofs, oracle, reg
 
 **"Wallet did not sign with the connected address"?** The wallet signed with a different account than the one connected in AegisQ, or on another network. Select the connected account in the wallet (or disconnect and reconnect in Settings), and keep the wallet on Testnet.
 
-**Does Cavos protect my funds?** No. Cavos gives you a Stellar wallet through Google or email sign-in. AegisQ uses it as the fee payer and as an escrow role holder. Protected funds are the ones held by the protected account.
+**Does Cavos protect my funds?** No. Cavos gives you a Stellar wallet through Google or email sign-in. AegisQ uses it as the fee payer and to fund the protected account; it can also hold escrow roles. See [Cavos](#cavos-sign-in-without-a-wallet). Protected funds are the ones held by the protected account.
 
 **Why is "Standard" (passkey only) mode off?** A passkey is a classical signature (secp256r1), so a passkey-only account would lose its quantum protection. Hybrid mode requires a passkey **and** ML-DSA.
 
