@@ -258,15 +258,36 @@ flowchart LR
 
 ## Testnet deployment
 
-| Item | Value |
-| --- | --- |
-| Protected account wasm (v5, current) | `1b4fa4c259f4a35cc8f7b596648d4b6bb5f5044f1d923cdb6141321bfaa7b9a6` |
-| Role gate wasm | `d83f2af70afb07a4babd3441bccde678078da95551f2069e9c1ae7cdba40b5b0` |
-| Security registry | [`CCDNWDHF…MUVJQ`](https://stellar.expert/explorer/testnet/contract/CCDNWDHFAAOUPTRH2PNCJBSVFDZRK4HSVMFZ3WHRAPOOT4AKE2SMUVJQ) |
-| Reflector feed (USD) | [`CCYOZJCO…RN63`](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63) |
-| XLM SAC / USDC SAC | `CDLZFC3S…CYSC` / `CBIELTK6…DAMA` |
+**There is no single AegisQ contract that holds everyone's money.** Each user deploys their own protected account during onboarding, from the same reviewed wasm. The app checks the wasm hash and the key fingerprint on-chain before it calls the account protected. The contracts below are shared by all accounts.
 
-Each user deploys their own protected account from the reviewed wasm hash during onboarding. The app checks the hash and the key fingerprint on-chain before marking the account as protected. Older code versions (v1–v4) are still recognized; their hashes are in [web/src/lib/config.ts](web/src/lib/config.ts).
+**Shared contracts and code**
+
+| Item | Contract ID or wasm hash |
+| --- | --- |
+| Protected account wasm (v5, used for new accounts) | `1b4fa4c259f4a35cc8f7b596648d4b6bb5f5044f1d923cdb6141321bfaa7b9a6`, upload tx [8259f716…](https://stellar.expert/explorer/testnet/tx/8259f716c7705293a9d9887ce3266468c0e9146618e684a651f8301dace9f923) |
+| Security registry (scam list) | [`CCDNWDHFAAOUPTRH2PNCJBSVFDZRK4HSVMFZ3WHRAPOOT4AKE2SMUVJQ`](https://stellar.expert/explorer/testnet/contract/CCDNWDHFAAOUPTRH2PNCJBSVFDZRK4HSVMFZ3WHRAPOOT4AKE2SMUVJQ) |
+| Role gate wasm (ZK approvals) | `d83f2af70afb07a4babd3441bccde678078da95551f2069e9c1ae7cdba40b5b0`, upload tx [ad91a31c…](https://stellar.expert/explorer/testnet/tx/ad91a31c1fcfb13fa317b8f346e5ed808b14251b2fe6488bcfcff04ae7615ccd) |
+| Reflector feed (USD) | [`CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63`](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63) |
+| Trustless Work escrow deployer | [`CDHBR6AFWLSLZGAQSXGYRBUEMZHV4AYHH7EAXVOU5VKOV3P5LSERR37D`](https://stellar.expert/explorer/testnet/contract/CDHBR6AFWLSLZGAQSXGYRBUEMZHV4AYHH7EAXVOU5VKOV3P5LSERR37D) |
+| XLM SAC | [`CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`](https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC) |
+| USDC SAC (Circle Testnet) | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
+
+Older code versions (v1–v4) are still recognized; their hashes are in [web/src/lib/config.ts](web/src/lib/config.ts).
+
+**Accounts and contracts behind the evidence in this README**
+
+| Used for | Contract ID |
+| --- | --- |
+| Demo A (ML-DSA payment) and Demo B (scam blocked on-chain) | [`CDWLOTBOANB5AMAFNDXLNFV4TG63KHOKPXMAPGRRUWQMXRLQ3LBLD6EZ`](https://stellar.expert/explorer/testnet/contract/CDWLOTBOANB5AMAFNDXLNFV4TG63KHOKPXMAPGRRUWQMXRLQ3LBLD6EZ) |
+| Demo D (Reflector USD limit) | [`CDOEL4JIZ3GX4TEX7WH5RTONYG2VTOQMXWXWE7DTCMBSBWL3VWHWLEBA`](https://stellar.expert/explorer/testnet/contract/CDOEL4JIZ3GX4TEX7WH5RTONYG2VTOQMXWXWE7DTCMBSBWL3VWHWLEBA) |
+| Hybrid mode (passkey and ML-DSA) | [`CAO3RGHJ5PGQZ5675TUCK5LHVN3R2NU3EFQQ6MZM3KQUMU6L326DMKQR`](https://stellar.expert/explorer/testnet/contract/CAO3RGHJ5PGQZ5675TUCK5LHVN3R2NU3EFQQ6MZM3KQUMU6L326DMKQR) |
+| Protected payments, 5 USDC on the hosted site | [`CCAYRWVNZGVHC7PO4PEM7XYJSDS6LGKHTJTOJXX3HVN3UDZDPNJHQHRI`](https://stellar.expert/explorer/testnet/contract/CCAYRWVNZGVHC7PO4PEM7XYJSDS6LGKHTJTOJXX3HVN3UDZDPNJHQHRI) |
+| Protected payments, E2E release, over-limit and refund | [`CCW5CUIFUVGHRIKT2N3XMZG4A5RHUNNOOBTNAZEGAWAKJLVDL7DW43TB`](https://stellar.expert/explorer/testnet/contract/CCW5CUIFUVGHRIKT2N3XMZG4A5RHUNNOOBTNAZEGAWAKJLVDL7DW43TB) |
+| Standard approval, 200 XLM on the hosted site | [`CD3BBK64OB43YYPJYQ7A6S4EVJB7AMFNQ5TCER4GI7ZJJ2I5MKORUU2T`](https://stellar.expert/explorer/testnet/contract/CD3BBK64OB43YYPJYQ7A6S4EVJB7AMFNQ5TCER4GI7ZJJ2I5MKORUU2T) |
+| ZK approval, 2 of 3 | [`CDZKR5N6XPERGPSMGEU3Y6RBSKLA5USZPJYB2WC6XGJGD5Y77PWQLFHJ`](https://stellar.expert/explorer/testnet/contract/CDZKR5N6XPERGPSMGEU3Y6RBSKLA5USZPJYB2WC6XGJGD5Y77PWQLFHJ) |
+| ZK role gate (CLI run) | [`CBLEG4XCWUM7KY7AG7JYOHFIB27EIB2O6E5QM7XHYL2U442WHRMENDO2`](https://stellar.expert/explorer/testnet/contract/CBLEG4XCWUM7KY7AG7JYOHFIB27EIB2O6E5QM7XHYL2U442WHRMENDO2) |
+
+Escrow contracts are listed with their transactions under [Protected payments](#trustless-work-escrow-on-chain-evidence). Every run, with more accounts: [docs/testnet-results.md](docs/testnet-results.md).
 
 ## Run it
 
