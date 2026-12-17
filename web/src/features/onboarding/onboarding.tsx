@@ -255,6 +255,15 @@ export function Onboarding() {
 
       {error && <ErrorCallout title="That step did not complete" error={error} />}
 
+      {isNew && p.custom && !p.contractId && p.step >= 3 && p.step <= 7 && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-dashed px-3 py-2 text-sm" data-testid="custom-banner">
+          <span className="text-muted-foreground">You are seeing every setting.</span>
+          <Button variant="link" className="h-auto p-0" onClick={backToQuick}>
+            Back to the quick setup
+          </Button>
+        </div>
+      )}
+
       {p.step === 1 && (
         <StepCard title="Before we start" description="Two quick questions. You can change both later in Settings.">
           <div className="space-y-2">
@@ -911,6 +920,25 @@ export function Onboarding() {
     await finalize(contractId, tx.hash);
   }
 
+  /**
+   * Leave the full flow for the quick one. Keys made in the full flow may use other
+   * settings (Hybrid, no recovery key, another timelock), so they are made again.
+   */
+  function backToQuick() {
+    update({
+      custom: false,
+      step: 3,
+      mode: "quantum",
+      recoveryChoice: "key",
+      recoveryDelay: DEFAULT_RECOVERY_DELAY,
+      keyFingerprint: undefined,
+      recoveryFingerprint: undefined,
+      recoverySaved: false,
+      ack: false,
+      passkey: undefined,
+    });
+  }
+
   /** Newcomers: keys, recovery key and deployment on one screen, with the recommended settings. */
   function quickCreate() {
     // After verification finalize() moves the keys out of "pending" into the account.
@@ -935,6 +963,24 @@ export function Onboarding() {
               <dt className="text-muted-foreground">Recovery</dt>
               <dd>Recovery key, usable after a {formatDelay(DEFAULT_RECOVERY_DELAY)} waiting period you can cancel</dd>
             </dl>
+            <details className="text-sm" data-testid="quick-explain">
+              <summary className="cursor-pointer text-muted-foreground">What do these settings mean?</summary>
+              <ul className="mt-2 list-disc space-y-1.5 pl-5 text-muted-foreground">
+                <li>
+                  <span className="text-foreground">Quantum:</span> every payment from the account must carry an ML-DSA-65 signature, a
+                  post-quantum algorithm (NIST FIPS 204). The account contract checks it on-chain. The alternative, Hybrid, adds a passkey
+                  (fingerprint or face) on top; you can switch to it later under Account security.
+                </li>
+                <li>
+                  <span className="text-foreground">Limits:</span> payments above the per-payment or daily amount are refused by the
+                  contract itself, even with a valid signature. Change them, allow other tokens or add approvers later under Policies.
+                </li>
+                <li>
+                  <span className="text-foreground">Recovery key:</span> a second key, kept offline. If you lose this browser&apos;s key, it
+                  can take over the account after the waiting period; while it waits, your current key can cancel it.
+                </li>
+              </ul>
+            </details>
             {!keysReady ? (
               <div className="flex flex-wrap gap-2">
                 <Button variant="outline" onClick={() => go(2)}>

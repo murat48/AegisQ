@@ -65,7 +65,14 @@ test("personal journey: onboard, deploy, verify, fund", async () => {
   // Newcomers get the four-step quick flow; this journey needs the 2-minute timelock, so it customizes.
   await expect(page.getByText(/Step 3 of 4: Create account/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Create my keys" })).toBeVisible();
+  await page.getByText("What do these settings mean?").click();
+  await expect(page.getByTestId("quick-explain")).toContainText("post-quantum");
   await shot(page, "onboarding-quick", false);
+  // Customizing is not a one-way door: a newcomer can return to the quick setup.
+  await page.getByRole("button", { name: "Customize settings" }).click();
+  await expect(page.getByText(/Step 3 of 8: Security mode/)).toBeVisible();
+  await page.getByRole("button", { name: "Back to the quick setup" }).click();
+  await expect(page.getByText(/Step 3 of 4: Create account/)).toBeVisible();
   await page.getByRole("button", { name: "Customize settings" }).click();
   await expect(page.getByText(/Step 3 of 8: Security mode/)).toBeVisible();
   await shot(page, "onboarding-security-mode", false);
