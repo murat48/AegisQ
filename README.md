@@ -60,11 +60,11 @@ In plain words:
 | --- | --- | --- |
 | **ML-DSA-65 account** | `__check_auth` calls `env.crypto().ml_dsa_65_verify` over `"AEGISQ-AUTH-V1" ‖ account ‖ Soroban payload`; signatures are made in the browser (`@noble/post-quantum`) | Demo A [6064d943…](https://stellar.expert/explorer/testnet/tx/6064d943f0ca23e08eddf6a15b4cd063aaaa711e9ad2b28fadf954afd488d5c8): 4.6 KB tx, 4.1M instructions (1% of limit), fee 0.0027 XLM |
 | **Scam firewall** | On-chain security registry, checked inside `__check_auth`; a valid signature cannot override it | Demo B [dc0651dd…](https://stellar.expert/explorer/testnet/tx/dc0651dddcbd80245efdf46210fd4853846a5478616ab2fc977d75318f2b588b): rejected on-chain, `RecipientBlocked (#4)` |
-| **Approval manager** | Above `max_per_tx`: request (ML-DSA), then distinct approvers sign the intent hash, then execute (ML-DSA). Approvers find their requests without the contract ID | Web E2E; see [STATUS](docs/STATUS.md) |
+| **Approval manager** | Above `max_per_tx`: request (ML-DSA), then distinct approvers sign the intent hash, then execute (ML-DSA). Approvers find their requests without the contract ID | Manual 200 XLM run and web E2E, [every tx linked](#approvals-k-of-n-on-chain-evidence) |
 | **Hybrid mode** | Passkey (WebAuthn P-256) **AND** ML-DSA over the same payload; the passkey never replaces ML-DSA | [d18767a0…](https://stellar.expert/explorer/testnet/tx/d18767a08549b4ce03b80e27b7c7acddb36a9121aa8911ed4d9d27eed3c1d15b) |
 | **Reflector USD limit** | `__check_auth` reads the live Reflector price; above the USD threshold, approval is required. A missing or stale price fails closed | Demo D [641cd6ba…](https://stellar.expert/explorer/testnet/tx/641cd6ba996d85c7573b42c3b09567a21ec7dbddf3a55e7c1c22b641bab7470a) |
 | **Recovery key** (v5) | Offline ML-DSA recovery key and an owner-chosen timelock; the current key can cancel during it | Two-browser E2E: begin, owner cancel, begin, finish, pay with the recovered key ([results](docs/testnet-results.md#recovery-key-account-code-v5)) |
-| **ZK private approvals** | Groth16/BN254 role gate: k of N members approve anonymously (Poseidon Merkle membership, a nullifier per intent). Each proof is sent from a one-time account | 2-of-3 E2E; nullifier reuse refused ([results](docs/testnet-results.md#zk-private-approver-role-gate)) |
+| **ZK private approvals** | Groth16/BN254 role gate: k of N members approve anonymously (Poseidon Merkle membership, a nullifier per intent). Each proof is sent from a one-time account | 2-of-3 E2E; nullifier reuse refused ([transactions](#approvals-k-of-n-on-chain-evidence)) |
 | **Trustless Work escrow** | USDC escrows funded by ML-DSA under policy; every API-built tx is decoded and checked before signing | Release, over-limit refusal and dispute→refund, with every tx linked [below](#trustless-work-escrow-on-chain-evidence) |
 | **Wallets** | Stellar Wallets Kit and Cavos as session/fee payers (they cannot move protected funds); USDC trustline and XLM→USDC swap | Web E2E and a manual Cavos run |
 | **Attack suite (Demo F)** | 12 attacks submitted on-chain with forced footprints: wrong key, tampered signature, modified intent, replay, classical-only calls, policy downgrade, over-limit, forged recovery | **All 12 failed on-chain**, no funds moved ([table](docs/testnet-results.md#demo-f-attacks-on-testnet)) |
@@ -86,6 +86,39 @@ Every link below opens the transaction on Stellar Expert (Testnet); all are succ
 | Result | Receiver got 4.985 USDC | Receiver got 0.4985 USDC | 0.4985 USDC back in the protected account |
 
 **Over the limit.** A 2 USDC escrow (≈ $2) from the account with a $1 USD limit was refused by the account contract with `ApprovalRequired (#5)` during simulation, so no funding transaction exists for it and the escrow stayed unfunded. Full run notes: [testnet-results](docs/testnet-results.md#trustless-work-escrow-protected-payments).
+
+### Approvals (k-of-N): on-chain evidence
+
+A payment above the per-transaction limit becomes a request. Approvers sign it, either openly with their own wallet or anonymously through a ZK role gate, and the owner then executes it with ML-DSA. At execution the contract checks the registry, freeze, expiry and daily limit again. Approvals alone can never move funds.
+
+```mermaid
+sequenceDiagram
+  participant O as Owner (ML-DSA key)
+  participant A as Protected account
+  participant W as Approver wallet
+  participant M as ZK group members
+  participant G as Role gate
+  O->>A: request_payment (ML-DSA)
+  W->>A: approve (wallet signature)
+  M->>G: approve_private (Groth16 proof, one nullifier each)
+  G->>A: approve, once k members have proved
+  O->>A: execute (ML-DSA)
+  A->>A: re-check registry, freeze, expiry, daily limit
+  A-->>A: transfer
+```
+
+| | Standard approval (manual, hosted site) | ZK private approval, 2 of 3 (E2E) |
+| --- | --- | --- |
+| Protected account | [`CD3BBK64…UU2T`](https://stellar.expert/explorer/testnet/contract/CD3BBK64OB43YYPJYQ7A6S4EVJB7AMFNQ5TCER4GI7ZJJ2I5MKORUU2T) | [`CDZKR5N6…LFHJ`](https://stellar.expert/explorer/testnet/contract/CDZKR5N6XPERGPSMGEU3Y6RBSKLA5USZPJYB2WC6XGJGD5Y77PWQLFHJ) |
+| Approvers set (ML-DSA `set_policy`) | [6119c4ff…](https://stellar.expert/explorer/testnet/tx/6119c4ff90455cee6d0c2bd66ee5516eb14636b9d949535a7ebd7e7029809302) | A 2-of-3 role gate counted as one approver |
+| Request (ML-DSA) | [dedf7bb9…](https://stellar.expert/explorer/testnet/tx/dedf7bb9114f37374c52ed396f22d5cca2b97ef3532ed39d6bfa5b7fc427c515), 200 XLM | 12 XLM |
+| Approvals | [1301a8aa…](https://stellar.expert/explorer/testnet/tx/1301a8aa6b91550d715edf2e49b9e9e3316b16037643a74a50990c589187e332) signed by the approver's own wallet [`GALDPLQ6…S7SA`](https://stellar.expert/explorer/testnet/account/GALDPLQ62RAX3V7RJE73D3C2F4SKHGCJ3MIYJ4MLU2EAIUXBDSUVS7SA) | Member 1 [8010a2f7…](https://stellar.expert/explorer/testnet/tx/8010a2f76405414fb5aceca8e1607bb865163abe3b012a5d60fc843e169a3444), member 2 [1c95c39b…](https://stellar.expert/explorer/testnet/tx/1c95c39bb6aa7953bac56208289932092e02c3fc57763f664528b24e083d324c); each from a one-time account |
+| Replay | A distinct-approver check in the contract | Same proof again refused: `NullifierUsed (#2)` |
+| Execute (ML-DSA) | [e2e4970e…](https://stellar.expert/explorer/testnet/tx/e2e4970edbf1f1757752bf9c155338917209e1bbc6eeace4280c11fd322a3ba2): 200 XLM transferred | [a679e3a0…](https://stellar.expert/explorer/testnet/tx/a679e3a08e0f2dc501d7bead34281dfaa299bed77bf40d987c7f2ccd85016c75): 12 XLM transferred |
+
+In the standard run, the owner's transactions were paid by a **Cavos** account ([`GBPCTDKR…2T3L`](https://stellar.expert/explorer/testnet/account/GBPCTDKRZYJDYNK7CP3U3IXPHT62LQUYWISJOAJH7TFV5IKEYY6B2T3L)), and the approver used a separate wallet connected through Stellar Wallets Kit. The approver found the request under **Approvals → Waiting for your approval**, without the contract ID. On-chain, the ZK approvals show only the gate as the approver, plus a nullifier and the group root: not which members approved. More ZK runs and costs: [testnet-results](docs/testnet-results.md#zk-private-approver-role-gate).
+
+**Not post-quantum, by design.** Wallet signatures (Ed25519) and Groth16 on BN254 are classical and would not resist a quantum attacker. They can only add a requirement; they cannot spend. Every request and every execution still needs the account's ML-DSA-65 signature.
 
 ### The quantum boundary
 
