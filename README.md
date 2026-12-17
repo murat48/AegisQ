@@ -13,7 +13,7 @@ A post-quantum recovery key protects against losing the account key.
 
 ![Dashboard](docs/screenshots/app-dashboard.png)
 
-**Contents:** [Try it in five minutes](#try-it-in-five-minutes) · [How it works](#how-it-works) · [Use cases](#use-cases) · [What is verified](#what-is-built-and-verified-on-testnet) · [Ecosystem integrations](#ecosystem-integrations) · [FAQ](#faq) · [Architecture](#architecture) · [Run it locally](#run-it) · [Honest limits](#honest-limits)
+**Contents:** [Try it in five minutes](#try-it-in-five-minutes) · [How it works](#how-it-works) · [Use cases](#use-cases) · [What is verified](#what-is-built-and-verified-on-testnet) · [Protected payments](#protected-payments-powered-by-trustless-work) · [Ecosystem integrations](#ecosystem-integrations) · [FAQ](#faq) · [Architecture](#architecture) · [Run it locally](#run-it) · [Honest limits](#honest-limits)
 
 ## Try it in five minutes
 
@@ -69,24 +69,6 @@ In plain words:
 | **Wallets** | Stellar Wallets Kit and Cavos as session/fee payers (they cannot move protected funds); USDC trustline and XLM→USDC swap | Web E2E and a manual Cavos run |
 | **Attack suite (Demo F)** | 12 attacks submitted on-chain with forced footprints: wrong key, tampered signature, modified intent, replay, classical-only calls, policy downgrade, over-limit, forged recovery | **All 12 failed on-chain**, no funds moved ([table](docs/testnet-results.md#demo-f-attacks-on-testnet)) |
 
-### Trustless Work escrow: on-chain evidence
-
-Every link below opens the transaction on Stellar Expert (Testnet); all are successful, and the amounts were checked on Horizon. In each run the escrow is funded by an **ML-DSA-signed USDC `transfer` from the protected account**, so the account's policy (allowlist, per-transaction, daily and Reflector USD limits, registry) applies to the funding. Trustless Work keeps 0.3% on release and on refund.
-
-| Step | Release, 5 USDC (hosted site) | Release, 0.5 USDC (E2E) | Dispute → refund, 0.5 USDC (E2E) |
-| --- | --- | --- | --- |
-| Escrow contract | [`CAWBDAR7…ZXLS`](https://stellar.expert/explorer/testnet/contract/CAWBDAR7P4E5ZRMNZ2ZAEMXKM3OHANSBQZLCHLUR7Z7S26QQYANIZXLS) | [`CC73HQKT…Q5AK`](https://stellar.expert/explorer/testnet/contract/CC73HQKTK7TYGRKMX2OKNU6XT7IDB6IXGKX5IU2A47ZHEG6PZRIFQ5AK) | [`CCH3HJTI…RQS4`](https://stellar.expert/explorer/testnet/contract/CCH3HJTIWWVKMPVPRZXVOTAAK5ZZA6FE2YEVKEVCTFHLH3UUVQX4RQS4) |
-| Protected account (funder) | [`CCAYRWVN…QHRI`](https://stellar.expert/explorer/testnet/contract/CCAYRWVNZGVHC7PO4PEM7XYJSDS6LGKHTJTOJXX3HVN3UDZDPNJHQHRI) | [`CCW5CUIF…43TB`](https://stellar.expert/explorer/testnet/contract/CCW5CUIFUVGHRIKT2N3XMZG4A5RHUNNOOBTNAZEGAWAKJLVDL7DW43TB) | [`CCW5CUIF…43TB`](https://stellar.expert/explorer/testnet/contract/CCW5CUIFUVGHRIKT2N3XMZG4A5RHUNNOOBTNAZEGAWAKJLVDL7DW43TB) |
-| Deploy escrow | [ed653491…](https://stellar.expert/explorer/testnet/tx/ed653491e7d0867bc84997fae2b12dd6e2128c49aeaaf0544780117cc31cf7ef) | [c8a79ced…](https://stellar.expert/explorer/testnet/tx/c8a79ced967111d6e87395efa9cf08b4c688db04ed43d205a6a12d57258ed799) | [d36ea5ef…](https://stellar.expert/explorer/testnet/tx/d36ea5ef3b6ff5a4948e33d4d3b5579af6e176d6cf72e79d2215dce4c16f73c5) |
-| Fund (ML-DSA) | [cb6155ef…](https://stellar.expert/explorer/testnet/tx/cb6155ef769e21bd3b24fab55e53242cb81040cd0ed8ed3ed83bca53acb93618) | [7a650a2d…](https://stellar.expert/explorer/testnet/tx/7a650a2dab5d4313a0d14f43331eacc34e6c0397ab63bbf54ca1bb7683f6e58c) | [762a2756…](https://stellar.expert/explorer/testnet/tx/762a275648cb77eee4b949cc9d430e3708073bf74255781c7147caa27f19f056) |
-| Milestone delivered | [e9d83074…](https://stellar.expert/explorer/testnet/tx/e9d830749d291db6d9c8789fb19af778ac9a19eda18d3232e75089635f3378f6) | [51ca2b29…](https://stellar.expert/explorer/testnet/tx/51ca2b2932ff9ac0893962d5c7c8a3c4c39da99ed2b4871b8996794ace6bf9f6) | |
-| Approve | [9734d2a8…](https://stellar.expert/explorer/testnet/tx/9734d2a8c7a4b1b95a80aee2669252bac39589cd3b3287833191625df4ff7aa3) | [626c0e31…](https://stellar.expert/explorer/testnet/tx/626c0e31885dffa974bb259bae28e165995b4e9ab5b98242aa72c0c98a4f690a) | |
-| Dispute | | | [75e529e2…](https://stellar.expert/explorer/testnet/tx/75e529e201eab4b917c13d78219ad72be69c542c652d9b89d185f934f5c7b7e0) |
-| Release / refund | Release [5ab3695b…](https://stellar.expert/explorer/testnet/tx/5ab3695bb3302af99e2b40f1844481b5933c4ffd48106aaf5100c04cce1c68a7) | Release [a17830f6…](https://stellar.expert/explorer/testnet/tx/a17830f6f6f409c2ad336285f92d47de2a10601ab0c13eec4a27a5c4e8a3d31e) | Resolve (refund) [52570898…](https://stellar.expert/explorer/testnet/tx/525708988a4c785cf2b4c6d21c86e6e2591651a4510002667aa52e2bf169ffc7) |
-| Result | Receiver got 4.985 USDC | Receiver got 0.4985 USDC | 0.4985 USDC back in the protected account |
-
-**Over the limit.** A 2 USDC escrow (≈ $2) from the account with a $1 USD limit was refused by the account contract with `ApprovalRequired (#5)` during simulation, so no funding transaction exists for it and the escrow stayed unfunded. Full run notes: [testnet-results](docs/testnet-results.md#trustless-work-escrow-protected-payments).
-
 ### Approvals (k-of-N): on-chain evidence
 
 A payment above the per-transaction limit becomes a request. Approvers sign it, either openly with their own wallet or anonymously through a ZK role gate, and the owner then executes it with ML-DSA. At execution the contract checks the registry, freeze, expiry and daily limit again. Approvals alone can never move funds.
@@ -126,6 +108,52 @@ In the standard run, the owner's transactions were paid by a **Cavos** account (
 
 Classical parts (guardian, approvers, fee payer, passkey, ZK proofs, oracle, registry) can only **add** requirements or **deny** actions. They can never authorize spending on their own. A unit test grants every classical party auth and calls each privileged entry point; every call fails and the state is unchanged. Details: [THREAT_MODEL.md](docs/THREAT_MODEL.md).
 
+## Protected payments, powered by Trustless Work
+
+**Pay a supplier only when the work is delivered, from an account that a classical key cannot drain.** AegisQ creates a [Trustless Work](https://docs.trustlesswork.com/) single-release escrow for each payment and funds it from the protected account. The USDC waits in the escrow until the milestone is approved, then goes to the receiver; if there is a dispute, the dispute resolver can refund it.
+
+![Who controls the money: AegisQ until funding, the Trustless Work escrow after](docs/screenshots/protected-payments-control.png)
+
+```mermaid
+flowchart LR
+  PA[Protected account] -->|USDC transfer, ML-DSA signed| FW{"Firewall: registry, allowlist, per-tx, daily and USD limits, freeze"}
+  FW -->|passes| ES[Trustless Work escrow]
+  FW -->|fails| NO[refused by the account contract, nothing locked]
+  ES -->|delivered, approved| REL[Release to receiver]
+  ES -->|dispute| RES["Dispute resolver settles, e.g. refund"]
+```
+
+**How it differs from an ordinary escrow**
+- **The funding passes the account firewall.** It is a plain USDC `transfer` out of the protected account, so it needs the ML-DSA-65 signature and every policy rule applies: scam registry, asset allowlist, per-transaction, daily and Reflector USD limits, freeze. High- and critical-risk receivers are refused before an escrow is even created.
+- **AegisQ checks what Trustless Work asks it to sign.** The API key stays on the server (`/api/escrow/<action>`). The API returns unsigned transactions, and AegisQ decodes each one before signing: one call to the expected contract and function, the agreed amount, roles and asset, auth only for that call, and a fee of at most 1 XLM. Every hash is then confirmed on Stellar RPC.
+- **Only the payment is locked.** Each payment gets its own escrow; the rest of the balance stays in the protected account under its policy.
+
+**The security boundary after funding.** Once the USDC is in the escrow, Trustless Work's contract and roles control it: release needs the approver's and release signer's signatures, and the dispute resolver settles disputes. AegisQ's policies and ML-DSA no longer apply to that money, and these role keys are classical (Ed25519). In the runs below, the session fee key held the approver and release-signer roles and the account's guardian key was the dispute resolver. Trustless Work keeps 0.3% on release and on resolution.
+
+### Trustless Work escrow: on-chain evidence
+
+Every link opens the transaction on Stellar Expert (Testnet); all are successful, and the amounts were checked on Horizon.
+
+| Step | Release, 5 USDC (hosted site) | Release, 0.5 USDC (E2E) | Dispute → refund, 0.5 USDC (E2E) |
+| --- | --- | --- | --- |
+| Escrow contract | [`CAWBDAR7…ZXLS`](https://stellar.expert/explorer/testnet/contract/CAWBDAR7P4E5ZRMNZ2ZAEMXKM3OHANSBQZLCHLUR7Z7S26QQYANIZXLS) | [`CC73HQKT…Q5AK`](https://stellar.expert/explorer/testnet/contract/CC73HQKTK7TYGRKMX2OKNU6XT7IDB6IXGKX5IU2A47ZHEG6PZRIFQ5AK) | [`CCH3HJTI…RQS4`](https://stellar.expert/explorer/testnet/contract/CCH3HJTIWWVKMPVPRZXVOTAAK5ZZA6FE2YEVKEVCTFHLH3UUVQX4RQS4) |
+| Protected account (funder) | [`CCAYRWVN…QHRI`](https://stellar.expert/explorer/testnet/contract/CCAYRWVNZGVHC7PO4PEM7XYJSDS6LGKHTJTOJXX3HVN3UDZDPNJHQHRI) | [`CCW5CUIF…43TB`](https://stellar.expert/explorer/testnet/contract/CCW5CUIFUVGHRIKT2N3XMZG4A5RHUNNOOBTNAZEGAWAKJLVDL7DW43TB) | [`CCW5CUIF…43TB`](https://stellar.expert/explorer/testnet/contract/CCW5CUIFUVGHRIKT2N3XMZG4A5RHUNNOOBTNAZEGAWAKJLVDL7DW43TB) |
+| Deploy escrow | [ed653491…](https://stellar.expert/explorer/testnet/tx/ed653491e7d0867bc84997fae2b12dd6e2128c49aeaaf0544780117cc31cf7ef) | [c8a79ced…](https://stellar.expert/explorer/testnet/tx/c8a79ced967111d6e87395efa9cf08b4c688db04ed43d205a6a12d57258ed799) | [d36ea5ef…](https://stellar.expert/explorer/testnet/tx/d36ea5ef3b6ff5a4948e33d4d3b5579af6e176d6cf72e79d2215dce4c16f73c5) |
+| Fund (ML-DSA) | [cb6155ef…](https://stellar.expert/explorer/testnet/tx/cb6155ef769e21bd3b24fab55e53242cb81040cd0ed8ed3ed83bca53acb93618) | [7a650a2d…](https://stellar.expert/explorer/testnet/tx/7a650a2dab5d4313a0d14f43331eacc34e6c0397ab63bbf54ca1bb7683f6e58c) | [762a2756…](https://stellar.expert/explorer/testnet/tx/762a275648cb77eee4b949cc9d430e3708073bf74255781c7147caa27f19f056) |
+| Milestone delivered | [e9d83074…](https://stellar.expert/explorer/testnet/tx/e9d830749d291db6d9c8789fb19af778ac9a19eda18d3232e75089635f3378f6) | [51ca2b29…](https://stellar.expert/explorer/testnet/tx/51ca2b2932ff9ac0893962d5c7c8a3c4c39da99ed2b4871b8996794ace6bf9f6) | |
+| Approve | [9734d2a8…](https://stellar.expert/explorer/testnet/tx/9734d2a8c7a4b1b95a80aee2669252bac39589cd3b3287833191625df4ff7aa3) | [626c0e31…](https://stellar.expert/explorer/testnet/tx/626c0e31885dffa974bb259bae28e165995b4e9ab5b98242aa72c0c98a4f690a) | |
+| Dispute | | | [75e529e2…](https://stellar.expert/explorer/testnet/tx/75e529e201eab4b917c13d78219ad72be69c542c652d9b89d185f934f5c7b7e0) |
+| Release / refund | Release [5ab3695b…](https://stellar.expert/explorer/testnet/tx/5ab3695bb3302af99e2b40f1844481b5933c4ffd48106aaf5100c04cce1c68a7) | Release [a17830f6…](https://stellar.expert/explorer/testnet/tx/a17830f6f6f409c2ad336285f92d47de2a10601ab0c13eec4a27a5c4e8a3d31e) | Resolve (refund) [52570898…](https://stellar.expert/explorer/testnet/tx/525708988a4c785cf2b4c6d21c86e6e2591651a4510002667aa52e2bf169ffc7) |
+| Result | Receiver got 4.985 USDC | Receiver got 0.4985 USDC | 0.4985 USDC back in the protected account |
+
+**Over the limit.** A 2 USDC escrow (≈ $2) from the account with a $1 USD limit was refused by the account contract with `ApprovalRequired (#5)` during simulation, so no funding transaction exists for it and the escrow stayed unfunded. Full run notes: [testnet-results](docs/testnet-results.md#trustless-work-escrow-protected-payments).
+
+![A released escrow in the app, with its evidence](docs/screenshots/protected-payments-released.png)
+
+*A released escrow in the app, from another automated Testnet run: every step links to its transaction.*
+
+**Limits.** Native XLM cannot be escrowed through the API, so escrows use Circle Testnet USDC. The over-limit case was refused in simulation, not by a submitted transaction. Trustless Work's API is a hosted service: AegisQ checks what it signs, but depends on the API to build transactions and index escrows.
+
 ## Ecosystem integrations
 
 AegisQ uses three of the hackathon's bonus tools (Reflector, Trustless Work, ZK on Soroban), a passkey smart-wallet mode, and two more ecosystem tools (Cavos, Stellar Wallets Kit). None of them can spend from the protected account: that always takes an ML-DSA-65 signature ([the quantum boundary](#the-quantum-boundary)).
@@ -145,7 +173,7 @@ A token-amount limit drifts with the price; users think in dollars. With a USD l
 
 ### Trustless Work: pay on delivery
 
-A single-release escrow holds USDC until the work is approved. The API key stays on the server (`/api/escrow/<action>`); the API returns unsigned transactions, and AegisQ decodes each one before signing: one call to the expected contract and function, the agreed amount, roles and asset, and a fee of at most 1 XLM. Funding is a plain USDC `transfer` from the protected account to the escrow, signed with ML-DSA, so every policy rule applies to it. See [every transaction](#trustless-work-escrow-on-chain-evidence).
+Single-release USDC escrows, funded with ML-DSA through the account firewall. See [Protected payments](#protected-payments-powered-by-trustless-work).
 
 ### ZK on Soroban: anonymous approvers
 
