@@ -18,6 +18,7 @@
     "@creit.tech/stellar-wallets-kit": "^2.8.0",
     "@noble/post-quantum": "^0.8.0",
     "@stellar/stellar-sdk": "^17.5.0",
+    "@vercel/analytics": "^2.0.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.90.0",
