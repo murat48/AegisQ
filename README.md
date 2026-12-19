@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="logo.png" alt="AegisQ logo" width="480">
+</p>
+
 # AegisQ — a quantum-ready transaction firewall for Stellar
 
 **AegisQ is a Soroban smart account that a classical key cannot drain.** It is a custom account whose only spending authority is an **ML-DSA-65** (FIPS 204) key. The key is verified on-chain with the native host function that Stellar **Protocol 30** introduced (CAP-0087). Every payment then passes an on-chain firewall:
