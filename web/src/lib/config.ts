@@ -67,6 +67,13 @@ export const config = {
    * "Invalid App ID").
    */
   cavosEnvironment: (process.env.NEXT_PUBLIC_CAVOS_ENVIRONMENT === "development" ? "development" : "production") as "development" | "production",
+  /**
+   * Cavos sign-in recovery (attested enclave): signing in again, on this or a new
+   * browser, re-authorizes it without a passkey or recovery code. Must also be
+   * enabled for the app in the Cavos dashboard, so it is opt-in here. Off: new
+   * browsers are authorized with a passkey or a recovery code instead.
+   */
+  cavosSocialRecovery: process.env.NEXT_PUBLIC_CAVOS_SOCIAL_RECOVERY === "true",
   /** Circle's Testnet USDC (classic asset) and its Stellar Asset Contract; the asset Trustless Work escrows use on Testnet. */
   usdcIssuer: env("NEXT_PUBLIC_AEGISQ_USDC_ISSUER", "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"),
   usdcSacId: env("NEXT_PUBLIC_AEGISQ_USDC_SAC_ID", "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA"),

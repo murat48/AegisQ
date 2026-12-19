@@ -122,6 +122,33 @@ async function signForAccount(
   return { op: Operation.invokeHostFunction({ func, auth }), recording, payloadHex, signMs };
 }
 
+/** How long to wait for an external fee payer (wallet extension or Cavos window) to sign. */
+export const WALLET_SIGN_TIMEOUT_MS = 120_000;
+
+/**
+ * A wallet that never answers (approval window hidden, closed or blocked as a
+ * pop-up) would otherwise leave the flow on "Fee payer signs…" forever.
+ */
+async function withSignTimeout<T>(p: Promise<T>, label: string, ms = WALLET_SIGN_TIMEOUT_MS): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () =>
+        reject(
+          new ChainError(
+            `${label} did not sign the network fee within ${ms / 60_000} minutes. Look for its approval window (it can open behind this window, or be blocked as a pop-up), then try again. Nothing was submitted.`,
+          ),
+        ),
+      ms,
+    );
+  });
+  try {
+    return await Promise.race([p, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function submitAndWait(
   unsignedTx: Transaction,
   signer: TxSigner,
@@ -131,7 +158,7 @@ export async function submitAndWait(
 ): Promise<SubmittedTx> {
   const server = getServer();
   onStep?.("envelope");
-  const tx = await signer.sign(unsignedTx);
+  const tx = signer.kind === "wallet" ? await withSignTimeout(signer.sign(unsignedTx), signer.label) : await signer.sign(unsignedTx);
   const envelopeBytes = tx.toEnvelope().toXDR().length;
   onStep?.("submit");
   const sent = await server.sendTransaction(tx);

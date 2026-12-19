@@ -4,6 +4,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { PageAnalytics } from "@/components/analytics/page-analytics";
+import { WalletGestureGate } from "@/components/tx/wallet-gesture-gate";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <TooltipProvider>
             {children}
             <Toaster richColors closeButton />
+            <WalletGestureGate />
           </TooltipProvider>
         </ThemeProvider>
         <PageAnalytics />

@@ -5,12 +5,16 @@
  */
 import { config } from "@/lib/config";
 import { walletSigner, type TxSigner } from "@/lib/stellar/signer";
+import { withUserGesture } from "@/lib/wallet/gesture";
 
 export interface WalletSession {
   address: string;
   walletId: string;
   walletName: string;
 }
+
+/** Wallets that sign in a window opened with window.open (blocked without a recent click). */
+const POPUP_WALLETS = new Set(["albedo"]);
 
 export const WALLET_SESSION_KEY = "aegisq:wallet-session:v1";
 
@@ -83,7 +87,9 @@ export function walletFeeSigner(s: WalletSession): TxSigner {
     k.setWallet(s.walletId);
     const net = await k.getNetwork().catch(() => null);
     if (net && net.networkPassphrase !== config.networkPassphrase) throw new Error(`The wallet switched to "${net.network}". Switch it back to Testnet.`);
-    const { signedTxXdr } = await k.signTransaction(xdr, opts);
+    // Albedo signs in a popup window; it needs a fresh click or the browser blocks it (see gesture.ts).
+    const sign = () => k.signTransaction(xdr, opts);
+    const { signedTxXdr } = POPUP_WALLETS.has(s.walletId) ? await withUserGesture(s.walletName, sign) : await sign();
     return signedTxXdr;
   });
 }

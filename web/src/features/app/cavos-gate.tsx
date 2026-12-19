@@ -15,6 +15,25 @@ export interface CavosBridge {
   authError: string | null;
   openModal: () => void;
   logout: () => void;
+  /** How a browser that is not a signer yet gets authorized (app setting). */
+  deviceAuthorization: "enclave" | "passkey" | "enclave-needs-login";
+  /** Authorize this browser on the Cavos account by `deviceAuthorization`. */
+  authorizeDevice: () => Promise<void>;
+  authorizingDevice: boolean;
+  /** This browser can use a platform passkey (Face ID, Touch ID, PIN). */
+  passkeySupported: boolean;
+  /** A synced passkey can authorize a new browser for this account. */
+  hasPasskey: boolean;
+  /** Cavos knows a way back in from a browser the user does not have yet (passkey or sign-in recovery). */
+  recoveryProtected: boolean;
+  /** Add a synced passkey that can authorize new browsers. Needs this browser to be ready. */
+  enrollPasskey: () => Promise<void>;
+  /** Use the account's passkey to authorize this browser. */
+  approveWithPasskey: () => Promise<void>;
+  /** Register a recovery-code backup signer; resolves with the code, shown once. */
+  setupRecoveryCode: () => Promise<string>;
+  /** Authorize this browser with a recovery code. */
+  recoverWithCode: (code: string) => Promise<void>;
 }
 
 const NOT_CONFIGURED: CavosBridge = {
@@ -26,6 +45,16 @@ const NOT_CONFIGURED: CavosBridge = {
   authError: null,
   openModal: () => {},
   logout: () => {},
+  deviceAuthorization: "passkey",
+  authorizeDevice: async () => {},
+  authorizingDevice: false,
+  passkeySupported: false,
+  hasPasskey: false,
+  recoveryProtected: false,
+  enrollPasskey: async () => {},
+  approveWithPasskey: async () => {},
+  setupRecoveryCode: async () => "",
+  recoverWithCode: async () => {},
 };
 
 /**
@@ -96,8 +125,18 @@ function Bridge({ children }: { children: ReactNode }) {
       authError: c.authError,
       openModal: c.openModal,
       logout: c.logout,
+      deviceAuthorization: c.deviceAuthorization,
+      authorizeDevice: c.authorizeDevice,
+      authorizingDevice: c.authorizingDevice,
+      passkeySupported: c.passkeySupported,
+      hasPasskey: c.walletStatus.hasPasskey,
+      recoveryProtected: c.walletStatus.recovery.protected,
+      enrollPasskey: c.enrollPasskeyDefault,
+      approveWithPasskey: c.approveDeviceWithPasskey,
+      setupRecoveryCode: c.setupRecovery,
+      recoverWithCode: c.recover,
     }),
-    [c.isAuthenticated, c.isLoading, c.user, wallet, c.authError, c.openModal, c.logout],
+    [c, wallet],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -115,6 +154,9 @@ export function CavosGate({ children }: { children: ReactNode }) {
         network: "testnet",
         appSalt: CAVOS_APP_SALT,
         rpcUrl: config.rpcUrl,
+        // Sign-in recovery only when the dashboard has it on; otherwise new browsers use a passkey or recovery code.
+        socialRecovery: config.cavosSocialRecovery,
+        deviceApproval: config.cavosSocialRecovery ? "enclave" : "passkey",
         // See CAVOS_CALLBACK_PATH: kit 0.7.1 uses the current page for login instead.
         redirectUri: typeof window === "undefined" ? undefined : `${window.location.origin}${CAVOS_CALLBACK_PATH}`,
       }}

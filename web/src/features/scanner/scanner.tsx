@@ -229,6 +229,20 @@ export function Scanner({ account, state }: { account: ProtectedAccountRef; stat
   const lookalike = scan?.lookalikes[0];
   const addrConfirmed = !lookalike || confirmAddr.trim() === intent?.recipient;
   const newOk = !scan?.firstTime || ackNew;
+  /** Why the sign button is disabled, in the order the user can fix it. */
+  const signBlocker = !vault.exists
+    ? "No key vault in this browser. Set one up first."
+    : !vault.unlocked
+      ? "Unlock your key vault above to sign."
+      : seed === null
+        ? "This account's ML-DSA key is not in this browser. Import it on Account security."
+        : feePayer() === null
+          ? "No fee payer: create a Testnet fee key or connect a wallet in Settings."
+          : !addrConfirmed
+            ? "Type the full destination address again to confirm."
+            : !newOk
+              ? "Tick the box confirming this new recipient."
+              : null;
 
   return (
     <div className="space-y-6">
@@ -435,6 +449,12 @@ export function Scanner({ account, state }: { account: ProtectedAccountRef; stat
                     >
                       Sign with ML-DSA and send {formatToken(intent.amount, intent.token)}
                     </Button>
+                    {signBlocker && tx.phase !== "confirmed" && !isBusy(tx) && (
+                      <p className="text-xs text-muted-foreground">
+                        <Info className="mr-1 inline size-3.5" aria-hidden />
+                        {signBlocker}
+                      </p>
+                    )}
                   </>
                 ) : (
                   <div className="space-y-3 text-sm">

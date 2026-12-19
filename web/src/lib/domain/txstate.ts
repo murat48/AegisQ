@@ -73,7 +73,7 @@ export const phaseLabel: Record<TxPhase, string> = {
   simulating: "Simulating on Testnet",
   awaiting_signature: "Signing with ML-DSA-65 in this browser",
   preflight: "Checking signature and policy (enforcing simulation)",
-  submitting: "Fee payer signs the envelope, then submit",
+  submitting: "Fee payer signs the network fee (approve it in your wallet or Cavos window), then submit",
   pending: "Waiting for ledger confirmation",
   confirmed: "Confirmed on ledger",
   failed: "Failed",
